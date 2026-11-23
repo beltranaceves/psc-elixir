@@ -5,7 +5,7 @@ defmodule Psc.Canvas.EditStats do
   A save prunes the events it folds into the snapshot, so anything the Analysis
   overview wants to know about past edits has to be counted before that happens.
   The result is one small map on the canvas row (`unstr_canvases.edit_stats`),
-  never a row per edit, which keeps the free-tier row ceiling out of reach:
+  never a row per edit:
 
       %{
         "since" => "2026-11-24T09:00:00Z",

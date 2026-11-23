@@ -1,12 +1,12 @@
 defmodule PscWeb.Admin.DashboardLive do
   @moduledoc """
-  The administration landing page: instance figures, row-budget pressure,
+  The administration landing page: instance figures, the event-log tails,
   recent activity and quick links.
 
   It uses Backpex's app shell for continuity with the resource pages, but the
   content is a plain LiveView — Backpex is a CRUD layer, not a dashboard
   framework. Everything here is read-only and every figure is a bounded
-  aggregate, so the page stays inside the free-tier row limits.
+  aggregate, so the page never loads whole tables.
 
   Figures refresh on demand and once a minute while the page is connected.
   """
@@ -36,7 +36,6 @@ defmodule PscWeb.Admin.DashboardLive do
       stats: Admin.stats(),
       trends: Admin.trends(),
       recent: Admin.recent(),
-      budget: Admin.row_budget(),
       version: Admin.version(),
       loaded_at: DateTime.utc_now()
     )
@@ -137,22 +136,16 @@ defmodule PscWeb.Admin.DashboardLive do
 
           <div class="grid gap-4 lg:grid-cols-3">
             <div class="rounded-xl border border-base-content/10 bg-base-200 p-4 lg:col-span-2">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 class="text-sm font-medium text-base-content">Event log</h3>
+              <h3 class="text-sm font-medium text-base-content">Event log</h3>
 
-                <span class="text-xs text-base-content/50">
-                  ceiling {format_number(@budget)} rows per table
-                </span>
-              </div>
-
-              <div class="mt-4 space-y-4">
-                <.budget_row label="Canvas events" used={@stats.canvas_events} budget={@budget} />
-                <.budget_row label="Note events" used={@stats.note_events} budget={@budget} />
-              </div>
+              <dl class="mt-4 space-y-2 text-sm">
+                <.event_row label="Canvas events" used={@stats.canvas_events} />
+                <.event_row label="Note events" used={@stats.note_events} />
+              </dl>
 
               <p class="mt-4 text-xs text-base-content/50">
-                A save folds events into the snapshot and deletes the covered rows. The sweeper
-                runs on its own; this is only the pressure gauge.
+                A save folds events into the snapshot and deletes the covered rows, and the
+                sweeper reclaims abandoned tails, so these are the unfolded rows.
               </p>
             </div>
 
@@ -290,14 +283,10 @@ defmodule PscWeb.Admin.DashboardLive do
           </summary>
 
           <div class="space-y-3 border-t border-base-content/10 px-4 py-3 text-sm text-base-content/60">
-            <dl class="grid gap-2 sm:grid-cols-3">
+            <dl class="grid gap-2 sm:grid-cols-2">
               <div class="flex items-baseline justify-between gap-3 sm:block">
                 <dt class="text-xs uppercase tracking-wide text-base-content/40">Version</dt>
                 <dd class="tabular-nums text-base-content">{@version}</dd>
-              </div>
-              <div class="flex items-baseline justify-between gap-3 sm:block">
-                <dt class="text-xs uppercase tracking-wide text-base-content/40">Row budget</dt>
-                <dd class="tabular-nums text-base-content">{format_number(@budget)}</dd>
               </div>
               <div class="flex items-baseline justify-between gap-3 sm:block">
                 <dt class="text-xs uppercase tracking-wide text-base-content/40">Built-ins</dt>
@@ -381,32 +370,12 @@ defmodule PscWeb.Admin.DashboardLive do
 
   attr :label, :string, required: true
   attr :used, :integer, required: true
-  attr :budget, :integer, required: true
 
-  defp budget_row(assigns) do
-    percent = if assigns.budget > 0, do: round(assigns.used / assigns.budget * 100), else: 0
-
-    assigns =
-      assign(assigns,
-        percent: percent,
-        width: min(percent, 100),
-        tone: budget_tone(percent)
-      )
-
+  defp event_row(assigns) do
     ~H"""
-    <div>
-      <div class="flex items-baseline justify-between gap-3 text-sm">
-        <span class="text-base-content/80">{@label}</span>
-
-        <span class="text-xs tabular-nums text-base-content/60">
-          {format_number(@used)} / {format_number(@budget)} · {@percent}%
-        </span>
-      </div>
-
-      <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-base-content/10">
-        <div class={["h-full rounded-full transition-[width]", @tone]} style={"width: #{@width}%"}>
-        </div>
-      </div>
+    <div class="flex items-baseline justify-between gap-3">
+      <dt class="text-base-content/80">{@label}</dt>
+      <dd class="tabular-nums text-base-content/60">{format_number(@used)}</dd>
     </div>
     """
   end
@@ -507,10 +476,6 @@ defmodule PscWeb.Admin.DashboardLive do
   defp delta_class(delta) when delta > 0, do: "bg-success/10 text-success"
   defp delta_class(delta) when delta < 0, do: "bg-base-content/10 text-base-content/60"
   defp delta_class(_delta), do: "bg-base-content/5 text-base-content/40"
-
-  defp budget_tone(percent) when percent >= 90, do: "bg-error"
-  defp budget_tone(percent) when percent >= 75, do: "bg-warning"
-  defp budget_tone(_percent), do: "bg-primary"
 
   # Sparklines have no axes, so the shape is what matters: normalise against the
   # window's own maximum and keep a flat line when everything is zero.

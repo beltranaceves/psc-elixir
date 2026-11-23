@@ -1542,9 +1542,9 @@ the global bundle and is pre-1.0, so upgrades need review.
    operations, canvases rely on idle/periodic timers.
 4. **Last-write-wins per canvas field** (ADR-004) — concurrent edits to the same cell
    field can lose one side.
-5. **Free-tier row ceiling** (ADR-006) — the numbers above make a single document fit
-   comfortably, but the ceiling is still a design constraint for the analytics work in
-   the proposal.
+5. ~~**Free-tier row ceiling**~~ (ADR-006) Resolved on 2026-11-23: production moved off
+   the free tier, so there is no longer a ~10k-row-per-table ceiling. Earlier ADRs that
+   cite it record why they were decided; pruning stays because folding keeps loads fast.
 6. **The legacy fixed-PSC canvas** (`/psc-canvas`, ADR-010) is still routed and tested
    but unreachable from the navigation; decide whether to retire it or express the PSC
    as a built-in template for the configurable canvas.

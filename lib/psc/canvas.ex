@@ -521,8 +521,7 @@ defmodule Psc.Canvas do
   List the public templates, ranked by how many times they have been used.
 
   `query` narrows the ranking with a case-insensitive match on the name and the
-  description. The result is capped: the catalog is a ranking, not an index, and
-  the free tier caps the table at 10 000 rows (ADR-006).
+  description. The result is capped: the catalog is a ranking, not an index.
   """
   def list_public_templates(query \\ nil) do
     Layout
@@ -555,7 +554,7 @@ defmodule Psc.Canvas do
   The most templates the catalog ranks.
 
   The catalog is a ranking, not an index, so a page never renders the whole
-  table — the free tier caps it at 10 000 rows (ADR-006).
+  table.
   """
   def catalog_limit, do: @catalog_limit
 

@@ -5,8 +5,7 @@ defmodule Psc.Insights do
   A run reads the editor's current `cells` map (not a fresh database read, so
   unsaved and remote edits are included), executes the deterministic detectors
   in `Psc.Insights.Analysis`, and upserts the result into `canvas_insights`.
-  There is one row per canvas; findings are stored inside it so the free-tier
-  row ceiling is not spent on analysis.
+  There is one row per canvas, and the findings are stored inside it.
 
   AI is a second pass (`enhance/4`) over the stored heuristic report. It uses
   the user's own provider connection and appends attributed findings; when it

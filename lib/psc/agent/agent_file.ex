@@ -3,8 +3,8 @@ defmodule Psc.Agent.AgentFile do
   One reference document attached to a template or a canvas.
 
   Files are text, not binaries: they are read by the agent through
-  `Psc.Agent.Tools.ReadFile`, and the free-tier database is the only storage
-  this deployment has.
+  `Psc.Agent.Tools.ReadFile`, and the database is the only storage this
+  deployment has.
   """
 
   use Ecto.Schema

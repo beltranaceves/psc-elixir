@@ -9,8 +9,7 @@ defmodule Psc.Export.Import do
 
   Everything in the block is untrusted input. The cells go through the same
   validation as any canvas, each version's snapshot is validated too, agent
-  files go through `Psc.Agent.Files`' caps, and the counts are capped for the
-  free tier's row limits. Either everything is created or nothing is.
+  files go through `Psc.Agent.Files`' caps, and the counts are capped. Either everything is created or nothing is.
   """
 
   alias Psc.{Canvas, Notes, Repo}

@@ -17,13 +17,12 @@ defmodule Psc.Admin do
 
   @trend_days 14
   @recent_limit 5
-  @default_row_budget 10_000
 
   @doc """
   A map of the instance's row counts.
 
-  `canvas_events` and `note_events` are both here because both event tables are
-  pruned against the hosting plan's row ceiling.
+  `canvas_events` and `note_events` are the unfolded tails of the two event
+  logs: a save folds events into the snapshot and deletes the covered rows.
   """
   def stats do
     %{
@@ -81,13 +80,6 @@ defmodule Psc.Admin do
         )
     }
   end
-
-  @doc """
-  The per-table row ceiling of the hosting plan, used by the dashboard gauge.
-
-  Override with `config :psc, :row_budget, 10_000`.
-  """
-  def row_budget, do: Application.get_env(:psc, :row_budget, @default_row_budget)
 
   @doc """
   The application version, or `"unknown"` when it cannot be read.

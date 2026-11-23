@@ -7,9 +7,8 @@ defmodule Psc.Agent.Files do
   preserves the nested tree a directory upload brings in (`docs/spec/bento.md`);
   `name` is the basename for display.
 
-  The caps are deliberately small: the free tier is limited to roughly ten
-  thousand rows per table, and the contents travel to the user's model provider.
-  A directory upload is filtered before it reaches the row budget: hidden
+  The caps are deliberately small: the contents travel to the user's model
+  provider. A directory upload is filtered before it reaches the caps: hidden
   folders, common build folders and binary files are skipped.
   """
 

@@ -5,8 +5,7 @@ defmodule Psc.EventsSweeper do
 
   Saves prune the events they cover, but only for rows that belong to a
   document/canvas being edited right then — anything abandoned before its first
-  idle save keeps its tail forever. This sweep reclaims that dead weight, which
-  matters because the deployed free-tier Postgres caps tables at 10k rows.
+  idle save keeps its tail forever. This sweep reclaims that dead weight.
 
   Runs once at boot and then every `:interval` (default 6 hours).
   """

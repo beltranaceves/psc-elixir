@@ -86,19 +86,6 @@ defmodule Psc.AdminTest do
     end
   end
 
-  describe "row_budget/0" do
-    test "defaults to the free-tier ceiling" do
-      assert Admin.row_budget() == 10_000
-    end
-
-    test "is configurable" do
-      Application.put_env(:psc, :row_budget, 5_000)
-      on_exit(fn -> Application.delete_env(:psc, :row_budget) end)
-
-      assert Admin.row_budget() == 5_000
-    end
-  end
-
   describe "version/0" do
     test "returns the application version" do
       assert is_binary(Admin.version())

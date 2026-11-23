@@ -59,14 +59,15 @@ defmodule PscWeb.AdminLiveTest do
       assert html =~ "Nothing has been created yet."
     end
 
-    test "the dashboard gauges both event tables against the row budget", %{conn: conn} do
+    test "the dashboard counts both event tables without a row ceiling", %{conn: conn} do
       {:ok, lv, html} = live(conn, ~p"/admin")
 
       assert has_element?(lv, "#admin-dashboard")
       assert html =~ "Event log"
       assert html =~ "Canvas events"
       assert html =~ "Note events"
-      assert html =~ "10,000"
+      refute html =~ "Row budget"
+      refute html =~ "10,000"
     end
 
     test "the dashboard lists the most recent canvases", %{conn: conn, user: admin} do

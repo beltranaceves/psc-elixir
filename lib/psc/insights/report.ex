@@ -3,9 +3,8 @@ defmodule Psc.Insights.Report do
   The latest analysis of one canvas.
 
   There is exactly one row per canvas (`canvas_id` is unique). The findings are
-  stored as a JSONB array rather than as rows of their own: the deployed
-  free-tier Postgres caps every table at 10k rows, and an analysis produces a
-  handful of findings at a time.
+  stored as a JSONB array rather than as rows of their own: an analysis
+  produces a handful of findings at a time and they are always read together.
 
   `fingerprint` is the hash of the `cells` map the analysis ran against, so the
   interface can tell whether the canvas has changed since. `dismissed` holds

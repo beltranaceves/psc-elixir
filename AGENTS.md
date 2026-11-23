@@ -28,7 +28,7 @@ what was asked, and nothing more.
 
 A Phoenix 1.8 / LiveView application for collaborative structured canvases. Users author
 reusable **templates**, instantiate them as **canvases**, edit them together in real time, and
-attach Markdown **notes**. Deployed to Gigalixir (free tier), with Postgres.
+attach Markdown **notes**. Deployed to Gigalixir, with Postgres.
 
 Stack: Elixir 1.20, Phoenix 1.8.5, LiveView 1.2, Ecto, Bandit, Tailwind v4 + esbuild,
 SaladUI components (`lib/psc_web/components/ui/`), `Req` for HTTP.
@@ -85,8 +85,6 @@ SaladUI components (`lib/psc_web/components/ui/`), `Req` for HTTP.
 - **Event sourcing with pruning.** Edits are rows in the event table; a save folds them into
   the snapshot (`cells` / `content`), advances `snapshot_seq`, then deletes rows covered by
   it. Never move `snapshot_seq` backwards and never delete unfolded events.
-- **Free-tier ceiling.** Postgres is limited to ~10k rows per table, so any per-edit row must
-  be pruned or aggregated.
 - **Per-field last-write-wins.** A canvas operation carries a whole field value; there is no
   character-level merge on canvases.
 - **Template → canvas is a copy.** Editing a template never mutates existing canvases.
@@ -153,7 +151,7 @@ results, not a summary of intentions.
 
 ## Deployment (Gigalixir)
 
-- Live at `psc.gigalixirapp.com` (app `psc`, free tier, `gigalixir-26`).
+- Live at `psc.gigalixirapp.com` (app `psc`, `gigalixir-26`).
 - Deploy with `git push gigalixir main`, or `scripts\deploy.ps1` (refuses a dirty tree or a
   non-`main` branch, streams the build log, probes the login page).
 - The `Procfile` runs `Psc.Release.setup()` before starting the server: migrate, bootstrap
@@ -168,7 +166,6 @@ results, not a summary of intentions.
   to digested names in production (`manifest-<hash>.webmanifest`), so `Plug.Static` allows
   those digested prefixes with `only_matching`. Without it the manifest 404s in production
   while dev keeps working, and the app stops being installable as a PWA.
-- The free tier allows 1 app, 1 database, ~10k rows per table, 2 connections.
 
 ## Agent tab and MCP
 
