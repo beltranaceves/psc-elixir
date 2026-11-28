@@ -72,8 +72,9 @@ defmodule Psc.Canvas.Structure do
   # `$name` and `$description` are the canvas header, stored in the cells map
   # by the CRDT. They are not cells, and a table template never writes them.
   # The fulcrum keys (`Psc.Canvas.Fulcrums`) sit beside the cells in every mode.
+  # `$sheets` holds a canvas's or template's further boards (`Psc.Canvas.Sheets`).
   @table_metadata ["rows", "columns", "layout", "$name", "$description"] ++
-                    ["fulcrums", "fulcrum_mode", "$active_fulcrums"]
+                    ["fulcrums", "fulcrum_mode", "$active_fulcrums", "$sheets"]
 
   @bento_metadata @table_metadata ++
                     ["layout_mode", "bento_columns", "bento_rows", "cells", "notes_mode", "notes"]

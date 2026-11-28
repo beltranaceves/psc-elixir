@@ -32,6 +32,17 @@ defmodule Psc.Canvas.UnstrCanvasCRDT do
     * `%{"type" => "set_fulcrums", "fulcrums" => list}`, `%{"type" => "set_active_fulcrums", "ids" => ids}`
       and `%{"type" => "set_fulcrum_mode", "mode" => mode}`
 
+  Sheets (`Psc.Canvas.Sheets`): a canvas can hold several boards. Any board
+  operation may carry `"sheet" => id`; it is then applied to that sheet's board
+  (an operation for a sheet that no longer exists does nothing). Operations
+  without one apply to the first board, as they always have. The sheets
+  themselves are managed with:
+
+    * `%{"type" => "add_sheet", "id" => id, "name" => name, "board" => board}`
+    * `%{"type" => "rename_sheet", "id" => id, "name" => name}`
+    * `%{"type" => "remove_sheet", "id" => id}`
+    * `%{"type" => "move_sheet", "id" => id, "step" => -1 | 1}`
+
   State shape notes (kept consistent across editor, templates and replay):
 
     * Cell data lives at **flat top-level keys** (`cells[cell_key][field]`),
@@ -44,6 +55,7 @@ defmodule Psc.Canvas.UnstrCanvasCRDT do
       into its `@c_name` / `@c_desc` assigns).
   """
 
+  alias Psc.Canvas.Sheets
   alias Psc.Canvas.Structure
   alias Psc.Canvas.UnstrCanvasEvent
   alias Psc.Repo
@@ -67,9 +79,48 @@ defmodule Psc.Canvas.UnstrCanvasCRDT do
     |> Repo.all()
   end
 
+  # The canvas's title and description belong to the canvas, not to a board.
+  @canvas_shared ["$name", "$description"]
+
+  @doc "The top-level keys a sheet's board view carries in from the canvas."
+  def canvas_shared_keys, do: @canvas_shared
+
+  @doc "Operations that act on the canvas as a whole, never on one sheet."
+  def canvas_operation?(%{"type" => type}),
+    do:
+      type in ~w(update_name update_description replace_cells add_sheet rename_sheet remove_sheet move_sheet)
+
+  def canvas_operation?(_operation), do: false
+
   def apply_operation(event, cells) when is_struct(event) do
     apply_operation(event.operation, cells)
   end
+
+  def apply_operation(%{"sheet" => sheet} = op, cells) when is_binary(sheet) do
+    op = Map.delete(op, "sheet")
+
+    if canvas_operation?(op),
+      do: apply_operation(op, cells),
+      else: Sheets.update(cells, sheet, @canvas_shared, &apply_operation(op, &1))
+  end
+
+  def apply_operation(
+        %{"type" => "add_sheet", "id" => id, "board" => board} = op,
+        cells
+      )
+      when is_map(board) do
+    Sheets.add(cells, id, Map.get(op, "name", ""), board)
+  end
+
+  def apply_operation(%{"type" => "rename_sheet", "id" => id, "name" => name}, cells),
+    do: Sheets.rename(cells, id, name)
+
+  def apply_operation(%{"type" => "remove_sheet", "id" => id}, cells),
+    do: Sheets.remove(cells, id)
+
+  def apply_operation(%{"type" => "move_sheet", "id" => id, "step" => step}, cells)
+      when step in [-1, 1],
+      do: Sheets.move(cells, id, step)
 
   def apply_operation(
         %{"type" => "update_cell", "cell_key" => cell_key, "field" => field, "value" => value},

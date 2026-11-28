@@ -71,7 +71,7 @@ defmodule Psc.Canvas.UnstrCanvas do
     # The shape rules live in Psc.Canvas.Structure: a table needs the matrix,
     # a bento needs bounded placements, and an empty canvas is valid in both.
     validate_change(changeset, :cells, fn :cells, cells ->
-      case Psc.Canvas.Structure.validate(cells) do
+      case Psc.Canvas.Sheets.validate(cells, &Psc.Canvas.Structure.validate/1) do
         :ok -> []
         {:error, _field, message} -> [cells: message]
       end

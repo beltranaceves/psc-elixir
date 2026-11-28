@@ -99,12 +99,12 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Analysis do
       |> assign(:insight_report, report)
       |> load_overview()
 
-    if is_nil(report) or Insights.stale?(report, socket.assigns.cells) do
+    if is_nil(report) or Insights.stale?(report, socket.assigns.doc) do
       run_heuristics(socket)
     else
       assign(socket,
         insight_stale?: false,
-        insight_ai_stale?: Insights.ai_stale?(report, socket.assigns.cells)
+        insight_ai_stale?: Insights.ai_stale?(report, socket.assigns.doc)
       )
     end
   end
@@ -113,7 +113,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Analysis do
     case Insights.overview(
            socket.assigns.current_scope,
            socket.assigns.canvas,
-           socket.assigns.cells,
+           socket.assigns.doc,
            socket.assigns.insight_touch_map
          ) do
       {:ok, overview} -> assign(socket, :insight_overview, overview)
@@ -125,14 +125,14 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Analysis do
     case Insights.run(
            socket.assigns.current_scope,
            socket.assigns.canvas,
-           socket.assigns.cells,
+           socket.assigns.doc,
            touch_map: socket.assigns.insight_touch_map
          ) do
       {:ok, report} ->
         assign(socket,
           insight_report: report,
           insight_stale?: false,
-          insight_ai_stale?: Insights.ai_stale?(report, socket.assigns.cells)
+          insight_ai_stale?: Insights.ai_stale?(report, socket.assigns.doc)
         )
 
       {:error, _reason} ->
@@ -145,7 +145,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Analysis do
   defp start_ai_review(socket) do
     scope = socket.assigns.current_scope
     canvas = socket.assigns.canvas
-    cells = socket.assigns.cells
+    cells = socket.assigns.doc
     report = socket.assigns.insight_report
     include_notes = socket.assigns.insight_include_notes?
 
@@ -160,7 +160,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Analysis do
     {:halt,
      socket
      |> assign(:insight_report, report)
-     |> assign(:insight_ai_stale?, Insights.ai_stale?(report, socket.assigns.cells))
+     |> assign(:insight_ai_stale?, Insights.ai_stale?(report, socket.assigns.doc))
      |> assign(:insight_ai_running?, false)}
   end
 
@@ -205,8 +205,8 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Analysis do
     report = socket.assigns.insight_report
 
     assign(socket,
-      insight_stale?: Insights.stale?(report, socket.assigns.cells),
-      insight_ai_stale?: Insights.ai_stale?(report, socket.assigns.cells)
+      insight_stale?: Insights.stale?(report, socket.assigns.doc),
+      insight_ai_stale?: Insights.ai_stale?(report, socket.assigns.doc)
     )
   end
 end

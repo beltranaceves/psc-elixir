@@ -85,6 +85,9 @@ defmodule Psc.Agent.Tools.GetCanvas do
            end),
          cell_count: length(cell_keys),
          filled_cell_count: filled,
+         # A canvas can hold several boards (`Psc.Canvas.Sheets`). The fields
+         # above describe the first; `cells["$sheets"]["data"]` holds the rest.
+         sheets: sheet_summaries(cells),
          updated_at: Scope.iso8601(canvas.updated_at),
          refs: [
            Ref.canvas(canvas.id, canvas.name, canvas.description)
@@ -95,6 +98,21 @@ defmodule Psc.Agent.Tools.GetCanvas do
   end
 
   defp fetch(id), do: Canvas.get_unstr_canvas(id) || {:error, @not_found}
+
+  defp sheet_summaries(cells) do
+    for %{"id" => id, "name" => name} <- Psc.Canvas.Sheets.list(cells) do
+      board = Psc.Canvas.Sheets.view(cells, id)
+      keys = Enum.map(Structure.cards(board), & &1.key)
+
+      %{
+        id: id,
+        name: name,
+        layout_mode: Atom.to_string(Structure.mode(board)),
+        cell_count: length(keys),
+        filled_cell_count: Enum.count(keys, &filled?(board[&1]))
+      }
+    end
+  end
 
   defp filled?(%{"content" => content}), do: String.trim(to_string(content)) != ""
   defp filled?(_other), do: false

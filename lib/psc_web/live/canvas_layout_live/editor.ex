@@ -28,10 +28,16 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
   alias PscWeb.Components.FulcrumEditor
   alias PscWeb.Components.Hint
   alias PscWeb.Markdown
+  alias Psc.Canvas.Sheets
   alias PscWeb.CanvasLayoutLive.BentoEditor
+  alias PscWeb.Components.SheetBar
   alias PscWeb.CanvasLayoutLive.ImageEditor
   alias PscWeb.Components.ImageBoard, as: ImageFrame
   alias PscWeb.Markdown
+
+  # A template's notes belong to the template, not to one of its sheets: every
+  # sheet's view carries them in from the first board (`Psc.Canvas.Sheets`).
+  @template_shared ["notes_mode", "notes"]
 
   @impl true
   def mount(params, _session, socket) do
@@ -48,8 +54,9 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
 
         {:ok,
          socket
-         |> assign(:layout_map, empty_layout_map(mode))
-         |> assign(:mode, mode)
+         |> assign(:sheet, Sheets.main_id())
+         |> assign(:renaming_sheet, nil)
+         |> assign_layout_doc(empty_layout_map(mode))
          |> assign(:template_form, to_form(%{}))
          |> assign(:editing_layout, nil)
          |> assign(:owner?, true)
@@ -72,8 +79,9 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
 
               {:ok,
                socket
-               |> assign(:layout_map, normalize_layout_map(template.layout_map || %{}))
-               |> assign(:mode, Structure.mode(template.layout_map || %{}))
+               |> assign(:sheet, Sheets.main_id())
+               |> assign(:renaming_sheet, nil)
+               |> assign_layout_doc(normalize_doc(template.layout_map || %{}))
                |> assign(
                  :template_form,
                  to_form(%{"name" => template.name, "description" => template.description})
@@ -562,6 +570,61 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
   # template is still saved by the page-level button.
   def handle_event("agent_cfg_form_submit", _params, socket), do: {:noreply, socket}
 
+  # ─── Sheets ───
+  #
+  # Which sheet is shown is the designer's own choice; editing a template's
+  # sheets is an edit like any other and is saved with the template.
+
+  def handle_event("select_sheet", %{"id" => id}, socket) do
+    if Sheets.exists?(socket.assigns.layout_doc, id) do
+      {:noreply,
+       socket
+       |> assign(sheet: id, renaming_sheet: nil, accent_picker: nil)
+       |> assign_layout_doc(socket.assigns.layout_doc)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("add_sheet", %{"mode" => mode}, socket)
+      when mode in ["table", "bento", "image"] do
+    doc = socket.assigns.layout_doc
+    id = Sheets.new_id()
+    name = Sheets.default_name(length(Sheets.ids(doc)) + 1)
+    board = empty_sheet_board(String.to_existing_atom(mode))
+
+    socket = update_sheets(socket, &Sheets.add(&1, id, name, board))
+
+    if Sheets.exists?(socket.assigns.layout_doc, id),
+      do:
+        {:noreply, socket |> assign(:sheet, id) |> assign_layout_doc(socket.assigns.layout_doc)},
+      else: {:noreply, socket}
+  end
+
+  def handle_event("start_rename_sheet", %{"id" => id}, socket) do
+    {:noreply, assign(socket, :renaming_sheet, socket.assigns.can_edit? && id)}
+  end
+
+  def handle_event("cancel_rename_sheet", _params, socket) do
+    {:noreply, assign(socket, :renaming_sheet, nil)}
+  end
+
+  def handle_event("rename_sheet", %{"sheet_id" => id, "name" => name}, socket) do
+    {:noreply,
+     socket
+     |> update_sheets(&Sheets.rename(&1, id, name))
+     |> assign(:renaming_sheet, nil)}
+  end
+
+  def handle_event("move_sheet", %{"id" => id, "step" => step}, socket)
+      when step in ["-1", "1"] do
+    {:noreply, update_sheets(socket, &Sheets.move(&1, id, String.to_integer(step)))}
+  end
+
+  def handle_event("remove_sheet", %{"id" => id}, socket) do
+    {:noreply, update_sheets(socket, &Sheets.remove(&1, id))}
+  end
+
   # ─── Save / share events ───
 
   @impl true
@@ -575,7 +638,7 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
     attrs = %{
       "name" => name,
       "description" => description,
-      "layout_map" => socket.assigns.layout_map,
+      "layout_map" => socket.assigns.layout_doc,
       "agent_config" => AgentConfig.normalize(socket.assigns.agent_config),
       "public" => public?(params)
     }
@@ -595,8 +658,8 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
          |> put_flash(:success, "Template saved")
          |> redirect(to: ~p"/templates")}
 
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Failed to save template")}
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, save_error(reason))}
     end
   end
 
@@ -701,10 +764,61 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
     Map.put(lm, "notes", notes)
   end
 
+  # A layout error says what is wrong (and on which sheet); anything else is
+  # reported as before.
+  defp save_error(%Ecto.Changeset{errors: errors}) do
+    case Keyword.get(errors, :layout_map) do
+      {message, _opts} -> "Failed to save template: #{message}"
+      nil -> "Failed to save template"
+    end
+  end
+
+  defp save_error(_reason), do: "Failed to save template"
+
+  # Every edit works on the active sheet's view (`@layout_map`) and is written
+  # back into the whole template (`@layout_doc`), which is what is saved.
   defp update_layout(socket, fun) do
+    doc =
+      Sheets.put_view(
+        socket.assigns.layout_doc,
+        socket.assigns.sheet,
+        fun.(socket.assigns.layout_map),
+        @template_shared
+      )
+
     socket
-    |> assign(:layout_map, fun.(socket.assigns.layout_map))
+    |> assign_layout_doc(doc)
     |> assign(:dirty?, true)
+  end
+
+  defp assign_layout_doc(socket, doc) do
+    sheet = socket.assigns[:sheet] || Sheets.main_id()
+    sheet = if Sheets.exists?(doc, sheet), do: sheet, else: Sheets.main_id()
+    view = Sheets.view(doc, sheet, @template_shared)
+
+    socket
+    |> assign(:layout_doc, doc)
+    |> assign(:sheet, sheet)
+    |> assign(:sheets, Sheets.list(doc))
+    |> assign(:layout_map, view)
+    |> assign(:mode, Structure.mode(view))
+  end
+
+  # Every sheet is normalized like a template of its own; the notes are the
+  # first board's alone.
+  defp normalize_doc(lm), do: Sheets.map_boards(lm, &normalize_layout_map/1, @template_shared)
+
+  # A new sheet starts like a new template in that mode, without the notes.
+  defp empty_sheet_board(mode), do: mode |> empty_layout_map() |> Map.drop(@template_shared)
+
+  defp update_sheets(socket, fun) do
+    if socket.assigns.can_edit? do
+      socket
+      |> assign_layout_doc(fun.(socket.assigns.layout_doc))
+      |> assign(:dirty?, true)
+    else
+      socket
+    end
   end
 
   # A table template keeps its cells under "cells"; a bento or image template
@@ -1407,6 +1521,13 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
             hint={grid_hint(@layout_map)}
             open
           >
+            <SheetBar.sheet_bar
+              sheets={@sheets}
+              sheet={@sheet}
+              renaming={@renaming_sheet}
+              editable={@can_edit?}
+              remove_note="The template is not changed until you save it."
+            />
             <%= cond do %>
               <% @mode == :image -> %>
                 <ImageEditor.editor

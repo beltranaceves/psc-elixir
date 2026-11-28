@@ -26,7 +26,7 @@ defmodule PscWeb.UnstrCanvasLive.Save do
 
     socket
     |> assign(:save_state, :saved)
-    |> assign(:last_saved_cells, socket.assigns.cells)
+    |> assign(:last_saved_cells, socket.assigns.doc)
     |> assign(:save_stats, bump_success(stats, elapsed))
   end
 

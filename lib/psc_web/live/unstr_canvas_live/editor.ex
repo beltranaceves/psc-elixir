@@ -56,7 +56,8 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
         |> assign(:client_id, Integer.to_string(:erlang.unique_integer([:positive])))
         |> assign(:user_id, socket.assigns.current_scope.user.id)
         |> assign(:username, user_email)
-        |> assign(:cells, cells)
+        |> assign(:sheet, Psc.Canvas.Sheets.main_id())
+        |> Editor.Operations.assign_doc(cells)
         |> assign(:c_name, c_name)
         |> assign(:c_desc, c_desc)
         |> assign(:presence, %{})
@@ -78,6 +79,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
         |> Editor.AgentChat.attach()
         |> Editor.AgentSettings.attach()
         |> Editor.History.attach()
+        |> Editor.Sheets.attach()
         |> subscribe_to_canvas(id)
 
       if connected?(socket) do
@@ -290,7 +292,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
 
   @impl true
   def handle_info(:idle_save, socket) do
-    if socket.assigns.cells != socket.assigns.last_saved_cells do
+    if socket.assigns.doc != socket.assigns.last_saved_cells do
       socket =
         socket
         |> assign(:save_state, :saving)
@@ -306,7 +308,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
   @impl true
   def handle_info(:periodic_save, socket) do
     socket =
-      if socket.assigns.cells != socket.assigns.last_saved_cells do
+      if socket.assigns.doc != socket.assigns.last_saved_cells do
         socket
         |> assign(:save_state, :saving)
         |> update_canvas_meta()
@@ -330,41 +332,47 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
         "[UnstrCanvasLive] received broadcast operation user_id=#{user_id} client_id=#{inspect(client_id)}: #{inspect(operation)}"
       end)
 
-      cells = Psc.Canvas.UnstrCanvasCRDT.apply_operation(operation, socket.assigns.cells)
-      c_name = Map.get(cells, "$name", socket.assigns.c_name)
-      c_desc = Map.get(cells, "$description", socket.assigns.c_desc)
-
-      # If this operation updated a cell field, notify the client-side hooks.
-      socket =
-        case operation do
-          %{"type" => "update_cell", "cell_key" => cell_key, "field" => field, "value" => _value} ->
-            new_value =
-              get_in(cells, ["cells", cell_key, field]) ||
-                (cells[cell_key] && Map.get(cells[cell_key], field)) || ""
-
-            push_event(socket, "cell_updated", %{
-              cell_key: cell_key,
-              field: field,
-              new_value: new_value,
-              from_user_id: user_id
-            })
-
-          _ ->
-            socket
-        end
+      doc = Psc.Canvas.UnstrCanvasCRDT.apply_operation(operation, socket.assigns.doc)
+      shown_sheet = socket.assigns.sheet
 
       socket =
         socket
-        |> assign(:cells, cells)
-        |> assign(:c_name, c_name)
-        |> assign(:c_desc, c_desc)
+        |> Editor.Operations.assign_doc(doc)
+        |> assign(:c_name, Map.get(doc, "$name", socket.assigns.c_name))
+        |> assign(:c_desc, Map.get(doc, "$description", socket.assigns.c_desc))
         |> Editor.Analysis.track_insight_change(operation)
 
-      # A restore by another editor replaces every field at once.
-      if operation["type"] == "replace_cells",
-        do: {:noreply, push_cells_resync(socket)},
-        else: {:noreply, socket}
+      cond do
+        # A restore by another editor replaces every field at once, and
+        # removing the sheet being shown falls back to the first one.
+        operation["type"] == "replace_cells" or shown_sheet != socket.assigns.sheet ->
+          {:noreply, push_cells_resync(socket)}
+
+        # A field on the sheet being shown: notify the client-side hooks. Another
+        # sheet's cells are not on screen, and their keys may collide with these.
+        match?(%{"type" => "update_cell"}, operation) and
+            Map.get(operation, "sheet", Psc.Canvas.Sheets.main_id()) == shown_sheet ->
+          {:noreply, push_cell_updated(socket, operation, user_id)}
+
+        true ->
+          {:noreply, socket}
+      end
     end
+  end
+
+  defp push_cell_updated(socket, %{"cell_key" => cell_key, "field" => field}, user_id) do
+    cells = socket.assigns.cells
+
+    new_value =
+      get_in(cells, ["cells", cell_key, field]) ||
+        (cells[cell_key] && Map.get(cells[cell_key], field)) || ""
+
+    push_event(socket, "cell_updated", %{
+      cell_key: cell_key,
+      field: field,
+      new_value: new_value,
+      from_user_id: user_id
+    })
   end
 
   # Persist the cells through the context. `Save.commit/3` advances the dirty
@@ -373,7 +381,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
   defp save_cells(socket) do
     socket =
       Save.commit(socket, :canvas, fn ->
-        Canvas.save_unstr_canvas_content_to_db(socket.assigns.canvas_id, socket.assigns.cells)
+        Canvas.save_unstr_canvas_content_to_db(socket.assigns.canvas_id, socket.assigns.doc)
       end)
 
     if socket.assigns.save_state == :unsaved do
@@ -526,6 +534,13 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
               ]
             }
           >
+            <PscWeb.Components.SheetBar.sheet_bar
+              :if={@active_tab == "editor"}
+              sheets={@sheets}
+              sheet={@sheet}
+              renaming={@renaming_sheet}
+              remove_note="You can still load an earlier version from History."
+            />
             <.canvas_board
               cells={@cells}
               c_name={@c_name}
@@ -553,7 +568,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
           >
             <AnalysisPanel.panel
               canvas_id={@canvas_id}
-              cells={@cells}
+              cells={@doc}
               report={@insight_report}
               filter={@insight_filter}
               stale?={@insight_stale?}
@@ -640,7 +655,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
               is its stored snapshot. --%>
               <:preview :let={pivot}>
                 <.canvas_board
-                  cells={if pivot.id == @head_id, do: @cells, else: pivot.cells}
+                  cells={if pivot.id == @head_id, do: @doc, else: pivot.cells}
                   c_name={@c_name}
                   edit_structure?={false}
                   presence={@presence}

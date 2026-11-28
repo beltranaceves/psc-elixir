@@ -22,6 +22,7 @@ defmodule Psc.Canvas.EditStats do
   it existed are gone, and the cells do not record who wrote what.
   """
 
+  alias Psc.Canvas.Sheets
   alias Psc.Canvas.UnstrCanvasCRDT
 
   @doc "The empty statistics map."
@@ -54,12 +55,17 @@ defmodule Psc.Canvas.EditStats do
   defp count(
          stats,
          cells,
-         %{"type" => "update_cell", "cell_key" => key, "field" => field, "value" => value},
+         %{"type" => "update_cell", "cell_key" => key, "field" => field, "value" => value} =
+           operation,
          user_id
        )
        when is_binary(key) and is_binary(field) do
-    old = text(get_in(cells, [key, field]))
+    # A cell on another sheet is read from that sheet's board and counted
+    # under a sheet-scoped key (`Psc.Canvas.Sheets.scoped_key/2`).
+    sheet = operation_sheet(operation)
+    old = text(get_in(Sheets.view(cells, sheet || Sheets.main_id()), [key, field]))
     new = text(value)
+    key = Sheets.scoped_key(sheet, key)
 
     if old == new do
       stats
@@ -87,6 +93,9 @@ defmodule Psc.Canvas.EditStats do
   end
 
   defp count(stats, _cells, _operation, _user_id), do: stats
+
+  defp operation_sheet(%{"sheet" => sheet}) when is_binary(sheet), do: sheet
+  defp operation_sheet(_operation), do: nil
 
   @doc """
   The characters added and removed between two strings.

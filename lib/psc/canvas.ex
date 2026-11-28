@@ -122,6 +122,32 @@ defmodule Psc.Canvas do
   def blank_cells, do: %UnstrCanvas{}.cells
 
   @doc """
+  The board a new sheet starts with (`Psc.Canvas.Sheets`): an empty table to
+  build in place, or a bento or image board with one card, which is the least
+  a free-form board needs to be valid.
+  """
+  def empty_sheet_board(:table), do: blank_cells()
+
+  def empty_sheet_board(:bento) do
+    %{"layout_mode" => "bento", "bento_columns" => 12}
+    |> Structure.add_card("card1", %{"x" => 0, "y" => 0, "w" => 6, "h" => 2}, "Card 1")
+  end
+
+  def empty_sheet_board(:image) do
+    %{
+      "layout_mode" => "image",
+      "backdrop" => %{"url" => image_backdrop_url(), "fit" => "contain"}
+    }
+    |> Structure.add_card(
+      "card1",
+      %{"x" => 8, "y" => 12, "w" => 26, "h" => 18},
+      "Card 1",
+      nil,
+      "card"
+    )
+  end
+
+  @doc """
   Returns the display title for a cell field.
 
   A template cell may carry a `"titles"` map keyed by field name; an entry
@@ -691,26 +717,9 @@ defmodule Psc.Canvas do
   def instantiate_template(template, user_id, overrides \\ %{}) do
     lm = template.layout_map || %{}
 
-    cells =
-      case Structure.mode(lm) do
-        :bento ->
-          instantiate_bento_cells(lm)
-
-        :image ->
-          instantiate_image_cells(lm)
-
-        :table ->
-          rows = lm["rows"] || []
-          columns = lm["columns"] || []
-          layout = lm["layout"] || []
-          template_cells = lm["cells"] || %{}
-
-          %{"rows" => rows, "columns" => columns, "layout" => layout}
-          |> put_instantiated_cells(template_cells, layout, rows, columns)
-      end
-
-    # The template's fulcrums are a copy too, like the cells.
-    cells = Map.merge(cells, Psc.Canvas.Fulcrums.template_attrs(lm))
+    # Every sheet of the template becomes a sheet of the canvas, in order and
+    # with its name (`Psc.Canvas.Sheets`).
+    cells = Psc.Canvas.Sheets.map_boards(lm, &instantiate_board/1)
 
     attrs =
       %{
@@ -738,6 +747,30 @@ defmodule Psc.Canvas do
         {:error, reason} -> Repo.rollback(reason)
       end
     end)
+  end
+
+  # One board of a template as a canvas board: the cells with their defaults,
+  # and the fulcrums, which are a copy too.
+  defp instantiate_board(lm) do
+    cells =
+      case Structure.mode(lm) do
+        :bento ->
+          instantiate_bento_cells(lm)
+
+        :image ->
+          instantiate_image_cells(lm)
+
+        :table ->
+          rows = lm["rows"] || []
+          columns = lm["columns"] || []
+          layout = lm["layout"] || []
+          template_cells = lm["cells"] || %{}
+
+          %{"rows" => rows, "columns" => columns, "layout" => layout}
+          |> put_instantiated_cells(template_cells, layout, rows, columns)
+      end
+
+    Map.merge(cells, Psc.Canvas.Fulcrums.template_attrs(lm))
   end
 
   defp record_agent_source(canvas, template) do
@@ -1293,6 +1326,7 @@ defmodule Psc.Canvas do
         case operation do
           %{"type" => "update_cell", "cell_key" => key} when is_binary(key) ->
             stamp = iso8601(at)
+            key = Psc.Canvas.Sheets.scoped_key(operation["sheet"], key)
             Map.update(acc, key, stamp, &max(stamp, &1))
 
           _other ->

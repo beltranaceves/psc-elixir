@@ -9,7 +9,9 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Operations do
   import Phoenix.LiveView
 
   alias Psc.Canvas
+  alias Psc.Canvas.Sheets
   alias Psc.Canvas.Structure
+  alias Psc.Canvas.UnstrCanvasCRDT
   alias PscWeb.UnstrCanvasLive.Editor.{Analysis, History}
   require Logger
 
@@ -30,13 +32,43 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Operations do
   @doc "The save statistics a canvas or note starts with."
   def initial_save_stats, do: @initial_save_stats
 
+  @doc """
+  Puts the whole canvas map (`@doc`, every sheet) and derives the active
+  sheet's board as `@cells`, which is what every board feature reads. A sheet
+  that no longer exists falls back to the first one.
+  """
+  def assign_doc(socket, doc) do
+    sheet = socket.assigns[:sheet] || Sheets.main_id()
+    sheet = if Sheets.exists?(doc, sheet), do: sheet, else: Sheets.main_id()
+
+    socket
+    |> assign(:doc, doc)
+    |> assign(:sheet, sheet)
+    |> assign(:sheets, Sheets.list(doc))
+    |> assign(:cells, Sheets.view(doc, sheet, UnstrCanvasCRDT.canvas_shared_keys()))
+  end
+
+  @doc """
+  Tags a board operation with the active sheet. The first sheet's operations
+  stay untagged, exactly as before sheets existed.
+  """
+  def scope_to_sheet(socket, operation) do
+    sheet = socket.assigns[:sheet] || Sheets.main_id()
+
+    if sheet == Sheets.main_id() or Map.has_key?(operation, "sheet") or
+         UnstrCanvasCRDT.canvas_operation?(operation),
+       do: operation,
+       else: Map.put(operation, "sheet", sheet)
+  end
+
   def process_operation(socket, operation) do
-    cells = Psc.Canvas.UnstrCanvasCRDT.apply_operation(operation, socket.assigns.cells)
+    operation = scope_to_sheet(socket, operation)
+    cells = UnstrCanvasCRDT.apply_operation(operation, socket.assigns.doc)
 
     # A blur can send the value that was already there (the cell hook does this
     # for every field), and structure edits are idempotent. Recording those
     # would create an event row and flip the pill to Unsaved for no change.
-    if cells == socket.assigns.cells do
+    if cells == socket.assigns.doc do
       socket
     else
       socket = socket |> record_operation(operation) |> History.maybe_start_draft(operation)
@@ -59,7 +91,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor.Operations do
       idle_timer_ref = Process.send_after(self(), :idle_save, @idle_save_interval)
 
       socket
-      |> assign(:cells, cells)
+      |> assign_doc(cells)
       |> assign(:c_name, c_name)
       |> assign(:c_desc, c_desc)
       |> assign(:idle_timer_ref, idle_timer_ref)
