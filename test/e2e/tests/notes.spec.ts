@@ -27,8 +27,8 @@ async function createCanvasAndOpen(page: import('@playwright/test').Page, name: 
   // The helpers need a canvas with structure to edit: the PSC card, not the
   // default blank (which is empty until the owner builds it in place).
   await page.getByRole('button', { name: 'Start from Problem–Solution Canvas' }).click();
-  await page.getByPlaceholder('Enter canvas name...').fill(name);
-  await page.getByRole('button', { name: 'Create Canvas' }).click();
+  await page.getByPlaceholder('Enter workspace name...').fill(name);
+  await page.getByRole('button', { name: 'Create Workspace' }).click();
 
   // Creating lands the user in the canvas they asked for.
   await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
@@ -140,7 +140,7 @@ test.describe('canvas notes', () => {
     await page.locator('#canvas-save-state-pill').hover();
     await expect(tip).toBeVisible();
     await expect(tip).toContainText('Note');
-    await expect(tip).toContainText('Canvas');
+    await expect(tip).toContainText('Workspace');
     await expect(tip).toContainText('Writes this session');
   });
 
@@ -154,7 +154,7 @@ test.describe('canvas notes', () => {
     await page.locator('#canvas-save-state-pill').hover();
     await expect(tip).toBeVisible();
     // One surface, so no section heading.
-    await expect(tip).not.toContainText('Canvas');
+    await expect(tip).not.toContainText('Workspace');
     await expect(tip).toContainText('Writes this session');
   });
 
@@ -185,9 +185,9 @@ test.describe('canvas notes', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
     const canvasName = uniqueName('Inherited Notes');
-    await page.getByPlaceholder('Enter canvas name...').fill(canvasName);
+    await page.getByPlaceholder('Enter workspace name...').fill(canvasName);
     await page.getByRole('button', { name: `Start from ${templateName}` }).click();
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
 
     // Creating lands the user in the new canvas.
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
@@ -221,9 +221,9 @@ test.describe('canvas notes', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
     const canvasName = uniqueName('Scratchpad Canvas');
-    await page.getByPlaceholder('Enter canvas name...').fill(canvasName);
+    await page.getByPlaceholder('Enter workspace name...').fill(canvasName);
     await page.getByRole('button', { name: `Start from ${templateName}` }).click();
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
 
     // Creating lands the user in the new canvas.
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);

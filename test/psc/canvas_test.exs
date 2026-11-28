@@ -5,7 +5,7 @@ defmodule Psc.CanvasTest do
 
   alias Psc.Canvas
   alias Psc.Canvas.Structure
-  alias Psc.Canvas.UnstrCanvasEvent
+  alias Psc.Canvas.WorkspaceEvent
   alias Psc.CanvasFixtures
 
   describe "template CRUD" do
@@ -289,7 +289,7 @@ defmodule Psc.CanvasTest do
       template = CanvasFixtures.canvas_layout_fixture(%{author_id: author.id})
 
       {:ok, canvas} = Canvas.instantiate_template(template, author.id)
-      {:ok, _} = Canvas.delete_unstr_canvas(canvas)
+      {:ok, _} = Canvas.delete_workspace(canvas)
 
       assert Canvas.get_canvas_layout(template.id).use_count == 1
     end
@@ -400,7 +400,7 @@ defmodule Psc.CanvasTest do
       template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id, layout_map: lm})
       assert {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
       assert cells["r1_c1"]["titles"] == %{"content" => "Problem statement"}
     end
 
@@ -429,7 +429,7 @@ defmodule Psc.CanvasTest do
 
       assert {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
 
       assert cells["rows"] == lm["rows"]
       assert cells["columns"] == lm["columns"]
@@ -461,7 +461,7 @@ defmodule Psc.CanvasTest do
       template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id, layout_map: lm})
       assert {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
       assert cells["r1_c1"]["content"] == ""
       assert cells["r1_c1"]["field_order"] == ["content"]
     end
@@ -485,7 +485,7 @@ defmodule Psc.CanvasTest do
       template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id, layout_map: lm})
       assert {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-      cell = Canvas.get_unstr_canvas_content(canvas.id)["r1_c1"]
+      cell = Canvas.get_workspace_content(canvas.id)["r1_c1"]
 
       # A map iterates sorted, so the explicit list is what the editor reads.
       assert cell["field_order"] == ["summary", "risks", "actions"]
@@ -497,9 +497,9 @@ defmodule Psc.CanvasTest do
       template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
       assert {:ok, canvas} = Canvas.instantiate_template(template, user.id)
-      canvas = Canvas.get_unstr_canvas_with_author(canvas.id)
+      canvas = Canvas.get_workspace_with_author(canvas.id)
 
-      assert Canvas.can_access_unstr_canvas?(canvas, user.email)
+      assert Canvas.can_access_workspace?(canvas, user.email)
     end
 
     test "is unaffected by the schema's empty-structure default" do
@@ -508,7 +508,7 @@ defmodule Psc.CanvasTest do
 
       assert {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
       assert length(cells["rows"]) == length(template.layout_map["rows"])
       assert length(cells["columns"]) == length(template.layout_map["columns"])
     end
@@ -518,7 +518,7 @@ defmodule Psc.CanvasTest do
     test "a canvas with no cells is the empty structure" do
       user = Psc.AccountsFixtures.user_fixture()
 
-      assert {:ok, canvas} = Canvas.create_unstr_canvas(user.id, %{"name" => "Empty"})
+      assert {:ok, canvas} = Canvas.create_workspace(user.id, %{"name" => "Empty"})
 
       assert canvas.cells["rows"] == []
       assert canvas.cells["columns"] == []
@@ -547,7 +547,7 @@ defmodule Psc.CanvasTest do
       user = Psc.AccountsFixtures.user_fixture()
 
       assert {:ok, canvas} =
-               Canvas.create_unstr_canvas(user.id, %{
+               Canvas.create_workspace(user.id, %{
                  "name" => "PSC",
                  "cells" => Canvas.psc_cells()
                })
@@ -559,7 +559,7 @@ defmodule Psc.CanvasTest do
       user = Psc.AccountsFixtures.user_fixture()
 
       assert {:ok, canvas} =
-               Canvas.create_unstr_canvas(user.id, %{
+               Canvas.create_workspace(user.id, %{
                  "name" => "Blank",
                  "cells" => Canvas.blank_cells()
                })
@@ -595,7 +595,7 @@ defmodule Psc.CanvasTest do
       }
     end
 
-    defp apply_op(cells, op), do: Psc.Canvas.UnstrCanvasCRDT.apply_operation(op, cells)
+    defp apply_op(cells, op), do: Psc.Canvas.WorkspaceCRDT.apply_operation(op, cells)
 
     test "add_row appends the def, the matrix row and the cells" do
       cells =
@@ -872,7 +872,7 @@ defmodule Psc.CanvasTest do
       user = Psc.AccountsFixtures.user_fixture()
 
       {:ok, canvas} =
-        Canvas.create_unstr_canvas(user.id, %{"name" => "Replay", "cells" => Canvas.psc_cells()})
+        Canvas.create_workspace(user.id, %{"name" => "Replay", "cells" => Canvas.psc_cells()})
 
       id = canvas.id
 
@@ -886,15 +886,15 @@ defmodule Psc.CanvasTest do
         %{"type" => "remove_row", "id" => "tactics"}
       ]
 
-      Enum.each(ops, &Canvas.apply_unstr_canvas_operation(id, user.id, &1))
+      Enum.each(ops, &Canvas.apply_workspace_operation(id, user.id, &1))
 
-      live = Canvas.get_unstr_canvas_content(id)
+      live = Canvas.get_workspace_content(id)
 
       # Fold the ops over the stored snapshot the way a reload would, and
       # compare: the ops are replay-safe.
-      assert {:ok, _canvas} = Canvas.save_unstr_canvas_content_to_db(id, live)
+      assert {:ok, _canvas} = Canvas.save_workspace_content_to_db(id, live)
 
-      reloaded = Canvas.get_unstr_canvas_content(id)
+      reloaded = Canvas.get_workspace_content(id)
       assert reloaded == live
 
       assert Enum.map(reloaded["rows"], & &1["id"]) == ["rationale", "strategy", "r4"]
@@ -917,45 +917,45 @@ defmodule Psc.CanvasTest do
   describe "event pruning" do
     test "save prunes folded-in events while content stays loadable" do
       user = Psc.AccountsFixtures.user_fixture()
-      {:ok, canvas} = Canvas.create_unstr_canvas(user.id, %{"name" => "Prune test"})
+      {:ok, canvas} = Canvas.create_workspace(user.id, %{"name" => "Prune test"})
       id = canvas.id
 
       {:ok, _seq} =
-        Canvas.apply_unstr_canvas_operation(id, user.id, %{
+        Canvas.apply_workspace_operation(id, user.id, %{
           "type" => "update_name",
           "value" => "Renamed"
         })
 
       {:ok, _seq} =
-        Canvas.apply_unstr_canvas_operation(id, user.id, %{
+        Canvas.apply_workspace_operation(id, user.id, %{
           "type" => "update_cell",
           "cell_key" => "problem",
           "field" => "content",
           "value" => "hello"
         })
 
-      assert Canvas.get_unstr_canvas_content(id)["$name"] == "Renamed"
+      assert Canvas.get_workspace_content(id)["$name"] == "Renamed"
 
-      cells = Canvas.get_unstr_canvas_content(id)
-      assert {:ok, _} = Canvas.save_unstr_canvas_content_to_db(id, cells)
+      cells = Canvas.get_workspace_content(id)
+      assert {:ok, _} = Canvas.save_workspace_content_to_db(id, cells)
 
       # Events folded into the snapshot are pruned
       event_count =
         Repo.aggregate(
-          from(e in UnstrCanvasEvent, where: e.unstr_canvas_id == ^id),
+          from(e in WorkspaceEvent, where: e.workspace_id == ^id),
           :count
         )
 
       assert event_count == 0
 
       # Content still loads from the snapshot alone
-      assert Canvas.get_unstr_canvas_content(id)["problem"]["content"] == "hello"
+      assert Canvas.get_workspace_content(id)["problem"]["content"] == "hello"
 
       # New operations keep numbering above the snapshot and survive
       # another save/load cycle (the seq generator must be floored at
       # snapshot_seq after pruning)
       {:ok, seq} =
-        Canvas.apply_unstr_canvas_operation(id, user.id, %{
+        Canvas.apply_workspace_operation(id, user.id, %{
           "type" => "update_cell",
           "cell_key" => "problem",
           "field" => "content",
@@ -963,36 +963,36 @@ defmodule Psc.CanvasTest do
         })
 
       assert seq > 0
-      assert Canvas.get_unstr_canvas_content(id)["problem"]["content"] == "world"
+      assert Canvas.get_workspace_content(id)["problem"]["content"] == "world"
 
-      cells = Canvas.get_unstr_canvas_content(id)
-      assert {:ok, _} = Canvas.save_unstr_canvas_content_to_db(id, cells)
-      assert Canvas.get_unstr_canvas_content(id)["problem"]["content"] == "world"
+      cells = Canvas.get_workspace_content(id)
+      assert {:ok, _} = Canvas.save_workspace_content_to_db(id, cells)
+      assert Canvas.get_workspace_content(id)["problem"]["content"] == "world"
     end
 
     test "save without pending events keeps the snapshot sequence" do
       user = Psc.AccountsFixtures.user_fixture()
-      {:ok, canvas} = Canvas.create_unstr_canvas(user.id, %{"name" => "Marker test"})
+      {:ok, canvas} = Canvas.create_workspace(user.id, %{"name" => "Marker test"})
       id = canvas.id
 
       {:ok, 1} =
-        Canvas.apply_unstr_canvas_operation(id, user.id, %{
+        Canvas.apply_workspace_operation(id, user.id, %{
           "type" => "update_name",
           "value" => "Renamed"
         })
 
-      cells = Canvas.get_unstr_canvas_content(id)
-      assert {:ok, %{snapshot_seq: 1}} = Canvas.save_unstr_canvas_content_to_db(id, cells)
+      cells = Canvas.get_workspace_content(id)
+      assert {:ok, %{snapshot_seq: 1}} = Canvas.save_workspace_content_to_db(id, cells)
 
       # Every connected client also runs idle/periodic saves. A save that finds
       # no pending events (the events were just pruned) must not walk the marker
       # back to 0.
-      assert {:ok, %{snapshot_seq: 1}} = Canvas.save_unstr_canvas_content_to_db(id, cells)
-      assert {:ok, %{snapshot_seq: 1}} = Canvas.save_unstr_canvas_content_to_db(id, cells)
+      assert {:ok, %{snapshot_seq: 1}} = Canvas.save_workspace_content_to_db(id, cells)
+      assert {:ok, %{snapshot_seq: 1}} = Canvas.save_workspace_content_to_db(id, cells)
 
       # The next event continues above snapshot_seq instead of reusing seq 1
       assert {:ok, 2} =
-               Canvas.apply_unstr_canvas_operation(id, user.id, %{
+               Canvas.apply_workspace_operation(id, user.id, %{
                  "type" => "update_name",
                  "value" => "Again"
                })
@@ -1000,23 +1000,23 @@ defmodule Psc.CanvasTest do
 
     test "sweep_folded_events/0 deletes events already covered by the marker" do
       user = Psc.AccountsFixtures.user_fixture()
-      {:ok, canvas} = Canvas.create_unstr_canvas(user.id, %{"name" => "Sweep canvas"})
+      {:ok, canvas} = Canvas.create_workspace(user.id, %{"name" => "Sweep canvas"})
       id = canvas.id
 
       {:ok, 1} =
-        Canvas.apply_unstr_canvas_operation(id, user.id, %{
+        Canvas.apply_workspace_operation(id, user.id, %{
           "type" => "update_name",
           "value" => "Renamed"
         })
 
       # Fold first so `cells` really covers seq 1, then re-insert the row —
       # recreating rows that escaped pruning.
-      cells = Canvas.get_unstr_canvas_content(id)
-      {:ok, _} = Canvas.save_unstr_canvas_content_to_db(id, cells)
+      cells = Canvas.get_workspace_content(id)
+      {:ok, _} = Canvas.save_workspace_content_to_db(id, cells)
 
-      %Canvas.UnstrCanvasEvent{}
-      |> Canvas.UnstrCanvasEvent.changeset(%{
-        unstr_canvas_id: id,
+      %Canvas.WorkspaceEvent{}
+      |> Canvas.WorkspaceEvent.changeset(%{
+        workspace_id: id,
         user_id: user.id,
         seq: 1,
         operation: %{"type" => "update_name", "value" => "Renamed"}
@@ -1024,22 +1024,22 @@ defmodule Psc.CanvasTest do
       |> Repo.insert!()
 
       assert Canvas.sweep_folded_events() == 1
-      assert Canvas.get_unstr_canvas_content(id)["$name"] == "Renamed"
+      assert Canvas.get_workspace_content(id)["$name"] == "Renamed"
     end
 
     test "sweep_folded_events/0 leaves unfolded events alone" do
       user = Psc.AccountsFixtures.user_fixture()
-      {:ok, canvas} = Canvas.create_unstr_canvas(user.id, %{"name" => "Keep canvas"})
+      {:ok, canvas} = Canvas.create_workspace(user.id, %{"name" => "Keep canvas"})
       id = canvas.id
 
       {:ok, _} =
-        Canvas.apply_unstr_canvas_operation(id, user.id, %{
+        Canvas.apply_workspace_operation(id, user.id, %{
           "type" => "update_name",
           "value" => "Live"
         })
 
       assert Canvas.sweep_folded_events() == 0
-      assert Canvas.get_unstr_canvas_content(id)["$name"] == "Live"
+      assert Canvas.get_workspace_content(id)["$name"] == "Live"
     end
   end
 end

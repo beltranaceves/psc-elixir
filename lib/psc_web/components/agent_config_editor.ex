@@ -178,7 +178,7 @@ defmodule PscWeb.Components.AgentConfigEditor do
 
             <p class="mt-1 text-xs text-base-content/50">
               Text and Markdown documents the agent may read. A template copies them into
-              every canvas it creates. At most {Files.max_files()} files, {div(
+              every workspace it creates. At most {Files.max_files()} files, {div(
                 Files.max_bytes() + 1023,
                 1024
               )} KB each and {div(Files.max_total_bytes() + 1023, 1024)} KB in total. Paths
@@ -283,7 +283,7 @@ defmodule PscWeb.Components.AgentConfigEditor do
         >
           Copied from <span class="font-medium text-base-content/70">{@source_name}</span>.
           <span :if={@drift?} class="text-warning">
-            The template's agent settings changed since this canvas was created.
+            The template's agent settings changed since this workspace was created.
           </span>
           <span>Changes apply to new chats; open chats keep the setup they started with.</span>
         </p>
@@ -302,7 +302,7 @@ defmodule PscWeb.Components.AgentConfigEditor do
           variant="outline"
           id={"#{@id_prefix}-agent-reset"}
           phx-click="agent_cfg_reset"
-          data-confirm="Replace this canvas's agent settings and files with the template's current ones?"
+          data-confirm="Replace this workspace's agent settings and files with the template's current ones?"
         >
           Reset to template
         </UIButton.button>

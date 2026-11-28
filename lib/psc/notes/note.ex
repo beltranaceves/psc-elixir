@@ -16,7 +16,7 @@ defmodule Psc.Notes.Note do
     field :content, :string
     field :snapshot_seq, :integer, default: 0
 
-    belongs_to :canvas, Psc.Canvas.UnstrCanvas, type: :binary_id
+    belongs_to :canvas, Psc.Canvas.Workspace, type: :binary_id
     belongs_to :created_by, Psc.Accounts.User
 
     has_many :events, Psc.Notes.NoteEvent, foreign_key: :note_id

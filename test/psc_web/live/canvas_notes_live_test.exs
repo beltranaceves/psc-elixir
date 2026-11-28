@@ -157,7 +157,7 @@ defmodule PscWeb.CanvasNotesLiveTest do
 
       # Share the canvas with somebody else.
       {:ok, _canvas} =
-        Canvas.share_unstr_canvas_with(canvas, "shared@example.com")
+        Canvas.share_workspace_with(canvas, "shared@example.com")
 
       shared = Psc.AccountsFixtures.user_fixture(%{email: "shared@example.com"})
 
@@ -253,7 +253,7 @@ defmodule PscWeb.CanvasNotesLiveTest do
       html = lv |> element("#canvas-save-state-pill-tooltip") |> render()
 
       assert html =~ "Note"
-      assert html =~ "Canvas"
+      assert html =~ "Workspace"
       assert html =~ "Writes this session"
     end
 

@@ -67,8 +67,8 @@ async function createCanvasAndOpen(page: Page, name: string): Promise<string> {
   // The helpers need a canvas with structure to edit: the PSC card, not the
   // default blank (which is empty until the owner builds it in place).
   await page.getByRole('button', { name: 'Start from Problem–Solution Canvas' }).click();
-  await page.getByPlaceholder('Enter canvas name...').fill(name);
-  await page.getByRole('button', { name: 'Create Canvas' }).click();
+  await page.getByPlaceholder('Enter workspace name...').fill(name);
+  await page.getByRole('button', { name: 'Create Workspace' }).click();
 
   // Creating lands the user in the canvas they asked for.
   await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
@@ -427,7 +427,7 @@ test.describe('canvas editor (single player)', () => {
     // `update_cell` on every blur, even when the value was unchanged.
     await card.click({ position: { x: 12, y: 12 } });
     await expect(card.locator('textarea')).toBeVisible();
-    await page.getByRole('heading', { name: 'Canvas Editor' }).click();
+    await page.getByRole('heading', { name: 'Workspace Editor' }).click();
 
     // Check without retrying: the 1.5s idle save would turn Unsaved back into
     // Saved and hide the regression.
@@ -1019,9 +1019,9 @@ test.describe('canvas accents', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
     const canvasName = uniqueName('Read-only canvas');
-    await page.getByPlaceholder('Enter canvas name...').fill(canvasName);
+    await page.getByPlaceholder('Enter workspace name...').fill(canvasName);
     await page.getByRole('button', { name: `Start from ${templateName}` }).click();
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
 
     // Creating lands the user in the new canvas.
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
@@ -1096,9 +1096,9 @@ test.describe('template designer accents', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
     const canvasName = uniqueName('Inherited Accents');
-    await page.getByPlaceholder('Enter canvas name...').fill(canvasName);
+    await page.getByPlaceholder('Enter workspace name...').fill(canvasName);
     await page.getByRole('button', { name: `Start from ${templateName}` }).click();
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
 
     // Creating lands the user in the new canvas.
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
@@ -1164,13 +1164,13 @@ test.describe('canvas list layout', () => {
     const createCanvas = async (name: string, description?: string) => {
       await page.goto('/canvas');
       await page.locator('.phx-connected').first().waitFor();
-      await page.getByPlaceholder('Enter canvas name...').fill(name);
+      await page.getByPlaceholder('Enter workspace name...').fill(name);
 
       if (description) {
-        await page.getByPlaceholder('Enter canvas description...').fill(description);
+        await page.getByPlaceholder('Enter workspace description...').fill(description);
       }
 
-      await page.getByRole('button', { name: 'Create Canvas' }).click();
+      await page.getByRole('button', { name: 'Create Workspace' }).click();
       await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
     };
 
@@ -1218,14 +1218,14 @@ test.describe('mobile flash placement', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
 
-    await page.getByPlaceholder('Enter canvas name...').fill(uniqueName('Mobile Toast'));
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(uniqueName('Mobile Toast'));
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
 
     const flash = page.locator('#flash-group');
     // Creating lands the user in the new canvas, whose editor also carries a
     // bottom tab bar on phones — the flash has to clear it there too.
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
-    await expect(flash).toContainText('Canvas created successfully', { timeout: 30_000 });
+    await expect(flash).toContainText('Workspace created successfully', { timeout: 30_000 });
     const box = await flash.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y).toBeGreaterThan(844 / 2);
@@ -1241,9 +1241,9 @@ test.describe('canvas library', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
 
-    await page.getByPlaceholder('Enter canvas name...').fill(name);
-    await page.getByPlaceholder('Enter canvas description...').fill(longWord);
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(name);
+    await page.getByPlaceholder('Enter workspace description...').fill(longWord);
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
 
     // Creating lands the user in the editor; the card is measured back on the
     // library, where it is listed.
@@ -1302,8 +1302,8 @@ test.describe('canvas library', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
 
-    await page.getByPlaceholder('Enter canvas name...').fill(name);
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(name);
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
 
     await page.goto('/canvas');
@@ -1323,8 +1323,8 @@ test.describe('canvas library', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
 
-    await page.getByPlaceholder('Enter canvas name...').fill(name);
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(name);
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
 
     await page.goto('/canvas');
@@ -1356,6 +1356,6 @@ test.describe('canvas library', () => {
     await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
 
     await expect(page.getByRole('heading', { name })).toHaveCount(0);
-    await expect(page.locator('#flash-group')).toContainText('Canvas deleted');
+    await expect(page.locator('#flash-group')).toContainText('Workspace deleted');
   });
 });

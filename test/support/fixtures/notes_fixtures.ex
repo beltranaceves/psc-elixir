@@ -56,7 +56,7 @@ defmodule Psc.NotesFixtures do
 
     attrs = Enum.into(attrs, %{"name" => "Canvas #{System.unique_integer([:positive])}"})
 
-    {:ok, canvas} = Canvas.create_unstr_canvas(user.id, attrs)
+    {:ok, canvas} = Canvas.create_workspace(user.id, attrs)
     canvas
   end
 

@@ -15,7 +15,7 @@ defmodule Psc.Agent.Profile do
   alias Psc.Agent.Files
   alias Psc.Agent.Tools
   alias Psc.Canvas
-  alias Psc.Canvas.UnstrCanvas
+  alias Psc.Canvas.Workspace
 
   @max_manifest 1_000
 
@@ -32,7 +32,7 @@ defmodule Psc.Agent.Profile do
   @doc "The profile a canvas currently offers, optionally for a specific role."
   def for_canvas(canvas, role_key \\ nil)
 
-  def for_canvas(%UnstrCanvas{} = canvas, role_key) do
+  def for_canvas(%Workspace{} = canvas, role_key) do
     config = Config.normalize(canvas.agent_config)
     role = Config.role(config, role_key)
     tools = Config.enabled_tool_names(config)
@@ -57,8 +57,8 @@ defmodule Psc.Agent.Profile do
   end
 
   def for_session(session) do
-    case session.canvas_id && Canvas.get_unstr_canvas(session.canvas_id) do
-      %UnstrCanvas{} = canvas -> for_canvas(canvas, session.role)
+    case session.canvas_id && Canvas.get_workspace(session.canvas_id) do
+      %Workspace{} = canvas -> for_canvas(canvas, session.role)
       _other -> disabled()
     end
   end

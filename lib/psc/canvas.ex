@@ -7,8 +7,8 @@ defmodule Psc.Canvas do
   import Ecto.Query, warn: false
   require Logger
   alias Psc.Repo
-  alias Psc.Canvas.UnstrCanvas
-  alias Psc.Canvas.UnstrCanvasPivot
+  alias Psc.Canvas.Workspace
+  alias Psc.Canvas.WorkspacePivot
   alias Psc.Canvas.EditStats
   alias Psc.Canvas.Layout
   alias Psc.Canvas.NotesMode
@@ -119,21 +119,21 @@ defmodule Psc.Canvas do
   The empty structure: a canvas with no rows and no columns yet, built in
   place with structure editing.
   """
-  def blank_cells, do: %UnstrCanvas{}.cells
+  def blank_cells, do: %Workspace{}.cells
 
   @doc """
-  The board a new sheet starts with (`Psc.Canvas.Sheets`): an empty table to
+  The board a new canvas starts with (`Psc.Canvas.Canvases`): an empty table to
   build in place, or a bento or image board with one card, which is the least
   a free-form board needs to be valid.
   """
-  def empty_sheet_board(:table), do: blank_cells()
+  def empty_canvas_board(:table), do: blank_cells()
 
-  def empty_sheet_board(:bento) do
+  def empty_canvas_board(:bento) do
     %{"layout_mode" => "bento", "bento_columns" => 12}
     |> Structure.add_card("card1", %{"x" => 0, "y" => 0, "w" => 6, "h" => 2}, "Card 1")
   end
 
-  def empty_sheet_board(:image) do
+  def empty_canvas_board(:image) do
     %{
       "layout_mode" => "image",
       "backdrop" => %{"url" => image_backdrop_url(), "fit" => "contain"}
@@ -717,9 +717,9 @@ defmodule Psc.Canvas do
   def instantiate_template(template, user_id, overrides \\ %{}) do
     lm = template.layout_map || %{}
 
-    # Every sheet of the template becomes a sheet of the canvas, in order and
-    # with its name (`Psc.Canvas.Sheets`).
-    cells = Psc.Canvas.Sheets.map_boards(lm, &instantiate_board/1)
+    # Every canvas of the template becomes a canvas of the workspace, in order and
+    # with its name (`Psc.Canvas.Canvases`).
+    cells = Psc.Canvas.Canvases.map_boards(lm, &instantiate_board/1)
 
     attrs =
       %{
@@ -735,7 +735,7 @@ defmodule Psc.Canvas do
 
     Repo.transaction(fn ->
       with {:ok, canvas} <-
-             create_unstr_canvas(user_id, attrs, %{
+             create_workspace(user_id, attrs, %{
                rationale: "Created from \"#{template.name}\"."
              }),
            {:ok, canvas} <- record_agent_source(canvas, template),
@@ -905,19 +905,19 @@ defmodule Psc.Canvas do
   defp maybe_put_backdrop(cells, backdrop), do: Map.put(cells, "backdrop", backdrop)
 
   @doc """
-  List all unstructured canvases authored by a user.
+  List all workspaces authored by a user.
   """
-  def list_user_unstr_canvases(user_id) do
-    from(c in UnstrCanvas, where: c.author_id == ^user_id, order_by: [desc: c.updated_at])
+  def list_user_workspaces(user_id) do
+    from(c in Workspace, where: c.author_id == ^user_id, order_by: [desc: c.updated_at])
     |> preload(:author)
     |> Repo.all()
   end
 
   @doc """
-  List all unstructured canvases shared with a user by email.
+  List all workspaces shared with a user by email.
   """
-  def list_shared_unstr_canvases(user_email) do
-    from(c in UnstrCanvas,
+  def list_shared_workspaces(user_email) do
+    from(c in Workspace,
       where: fragment("? = ANY(?)", ^user_email, c.shared_with),
       order_by: [desc: c.updated_at]
     )
@@ -926,19 +926,19 @@ defmodule Psc.Canvas do
   end
 
   @doc """
-  Get a single unstructured canvas by id.
+  Get a single workspace by id.
   """
-  def get_unstr_canvas(id) do
-    Repo.get(UnstrCanvas, id)
+  def get_workspace(id) do
+    Repo.get(Workspace, id)
   end
 
   @doc """
-  Get an unstructured canvas with author preloaded.
+  Get an workspace with author preloaded.
   """
-  def get_unstr_canvas_with_author(id) do
+  def get_workspace_with_author(id) do
     case Ecto.UUID.cast(id) do
       {:ok, uuid} ->
-        UnstrCanvas
+        Workspace
         |> preload(:author)
         |> Repo.get(uuid)
 
@@ -948,14 +948,14 @@ defmodule Psc.Canvas do
   end
 
   @doc """
-  Create a new unstructured canvas.
+  Create a new workspace.
 
   The `cells` come from the caller: the picker's blank card passes
   `blank_cells/0`, its PSC card passes `psc_cells/0`, and instantiating a
   template builds them from the template. With no `cells` in the attrs the
   schema's empty-structure default applies.
   """
-  def create_unstr_canvas(user_id, attrs \\ %{}, root \\ %{}) do
+  def create_workspace(user_id, attrs \\ %{}, root \\ %{}) do
     # Ensure params use string keys (avoid mixing atom and string keys)
     all_attrs =
       attrs
@@ -968,14 +968,14 @@ defmodule Psc.Canvas do
       Map.merge(%{name: "Initial version", rationale: "The canvas as it was created."}, root)
 
     Repo.transaction(fn ->
-      with {:ok, canvas} <- %UnstrCanvas{} |> UnstrCanvas.changeset(all_attrs) |> Repo.insert(),
+      with {:ok, canvas} <- %Workspace{} |> Workspace.changeset(all_attrs) |> Repo.insert(),
            {:ok, pivot} <-
-             %UnstrCanvasPivot{
-               unstr_canvas_id: canvas.id,
+             %WorkspacePivot{
+               workspace_id: canvas.id,
                author_id: user_id,
                cells: canvas.cells
              }
-             |> UnstrCanvasPivot.changeset(root)
+             |> WorkspacePivot.changeset(root)
              |> Repo.insert(),
            {:ok, canvas} <-
              canvas |> Ecto.Changeset.change(head_pivot_id: pivot.id) |> Repo.update() do
@@ -987,11 +987,11 @@ defmodule Psc.Canvas do
   end
 
   @doc """
-  Update an unstructured canvas.
+  Update an workspace.
   """
-  def update_unstr_canvas(canvas, attrs) do
+  def update_workspace(canvas, attrs) do
     canvas
-    |> UnstrCanvas.changeset(attrs)
+    |> Workspace.changeset(attrs)
     |> Repo.update(stale_error_field: :base)
   end
 
@@ -1003,10 +1003,10 @@ defmodule Psc.Canvas do
   The config is normalized by the schema; the files are replaced as a set. A
   broadcast lets other open tabs refresh their copy without a reload.
   """
-  def update_agent_config(%UnstrCanvas{} = canvas, config, drafts) do
+  def update_agent_config(%Workspace{} = canvas, config, drafts) do
     changeset =
       canvas
-      |> UnstrCanvas.changeset(%{"agent_config" => config})
+      |> Workspace.changeset(%{"agent_config" => config})
 
     Repo.transaction(fn ->
       with {:ok, canvas} <- Repo.update(changeset, stale_error_field: :base),
@@ -1025,7 +1025,7 @@ defmodule Psc.Canvas do
   Only available while the source template exists. The canvas keeps its own
   copy either way; this is an explicit one-way refresh, not a link.
   """
-  def reset_agent_config(%UnstrCanvas{} = canvas) do
+  def reset_agent_config(%Workspace{} = canvas) do
     with template_id when is_binary(template_id) <- canvas.source_template_id,
          %Layout{} = template <- get_canvas_layout(template_id) do
       config = AgentConfig.normalize(template.agent_config)
@@ -1052,13 +1052,13 @@ defmodule Psc.Canvas do
   end
 
   @doc "The template this canvas was made from, if it still exists."
-  def agent_source_template(%UnstrCanvas{source_template_id: nil}), do: nil
+  def agent_source_template(%Workspace{source_template_id: nil}), do: nil
 
-  def agent_source_template(%UnstrCanvas{source_template_id: id}),
+  def agent_source_template(%Workspace{source_template_id: id}),
     do: get_canvas_layout(id)
 
   @doc "Whether the template's agent setup has moved on since this canvas copied it."
-  def agent_config_drift?(%UnstrCanvas{} = canvas, template \\ nil) do
+  def agent_config_drift?(%Workspace{} = canvas, template \\ nil) do
     template = template || agent_source_template(canvas)
 
     case template do
@@ -1101,22 +1101,22 @@ defmodule Psc.Canvas do
   defp broadcast_agent_config(canvas_id) do
     Phoenix.PubSub.broadcast(
       Psc.PubSub,
-      pubsub_topic_unstr(canvas_id),
+      pubsub_topic_workspace(canvas_id),
       {:agent_config_updated, canvas_id}
     )
   end
 
   @doc """
-  Delete an unstructured canvas.
+  Delete an workspace.
   """
-  def delete_unstr_canvas(canvas) do
+  def delete_workspace(canvas) do
     Repo.delete(canvas)
   end
 
   @doc """
-  Share an unstructured canvas with a user by email.
+  Share an workspace with a user by email.
   """
-  def share_unstr_canvas_with(canvas, email) do
+  def share_workspace_with(canvas, email) do
     new_shared_with =
       (canvas.shared_with || [])
       |> Enum.uniq()
@@ -1124,86 +1124,86 @@ defmodule Psc.Canvas do
       |> Enum.uniq()
 
     canvas
-    |> UnstrCanvas.changeset(%{shared_with: new_shared_with})
+    |> Workspace.changeset(%{shared_with: new_shared_with})
     |> Repo.update()
   end
 
   @doc """
-  Remove a user's access to an unstructured canvas.
+  Remove a user's access to an workspace.
   """
-  def unshare_unstr_canvas(canvas, email) do
+  def unshare_workspace(canvas, email) do
     new_shared_with =
       canvas.shared_with
       |> Enum.reject(&(&1 == email))
 
     canvas
-    |> UnstrCanvas.changeset(%{shared_with: new_shared_with})
+    |> Workspace.changeset(%{shared_with: new_shared_with})
     |> Repo.update()
   end
 
   @doc """
-  Check if a user can access an unstructured canvas (author or shared with them).
+  Check if a user can access an workspace (author or shared with them).
   """
-  def can_access_unstr_canvas?(canvas, user_email) do
+  def can_access_workspace?(canvas, user_email) do
     canvas = Repo.preload(canvas, :author)
     canvas.author.email == user_email || Enum.any?(canvas.shared_with, &(&1 == user_email))
   end
 
-  # Get the next seq number for the given unstr_canvas.
+  # Get the next seq number for the given workspace.
   #
   # Floored at snapshot_seq: events at or below the snapshot are pruned
-  # (see save_unstr_canvas_content_to_db/2), so max(seq) alone restarts at 1
+  # (see save_workspace_content_to_db/2), so max(seq) alone restarts at 1
   # after pruning and would place new events below the snapshot point,
-  # where get_unstr_canvas_content/1 never replays them.
-  defp next_unstr_canvas_sequence(canvas_id) do
+  # where get_workspace_content/1 never replays them.
+  defp next_workspace_sequence(canvas_id) do
     max_event_seq =
       Repo.one(
-        from(e in Psc.Canvas.UnstrCanvasEvent,
-          where: e.unstr_canvas_id == ^canvas_id,
+        from(e in Psc.Canvas.WorkspaceEvent,
+          where: e.workspace_id == ^canvas_id,
           select: max(e.seq)
         )
       ) || 0
 
     snapshot_seq =
-      Repo.one(from(c in UnstrCanvas, where: c.id == ^canvas_id, select: c.snapshot_seq)) || 0
+      Repo.one(from(c in Workspace, where: c.id == ^canvas_id, select: c.snapshot_seq)) || 0
 
     max(max_event_seq, snapshot_seq) + 1
   end
 
-  def pubsub_topic_unstr(canvas_id), do: "unstr_canvas:#{canvas_id}"
+  def pubsub_topic_workspace(canvas_id), do: "workspace:#{canvas_id}"
 
-  def get_unstr_canvas_content(canvas_id) do
-    canvas = Repo.get!(UnstrCanvas, canvas_id)
+  def get_workspace_content(canvas_id) do
+    canvas = Repo.get!(Workspace, canvas_id)
     cells = canvas.cells || %{}
     snapshot_seq = canvas.snapshot_seq || 0
 
     events =
-      from(e in Psc.Canvas.UnstrCanvasEvent,
-        where: e.unstr_canvas_id == ^canvas_id and e.seq > ^snapshot_seq,
+      from(e in Psc.Canvas.WorkspaceEvent,
+        where: e.workspace_id == ^canvas_id and e.seq > ^snapshot_seq,
         order_by: [asc: e.seq]
       )
       |> Repo.all()
 
-    Enum.reduce(events, cells, &Psc.Canvas.UnstrCanvasCRDT.apply_operation/2)
+    Enum.reduce(events, cells, &Psc.Canvas.WorkspaceCRDT.apply_operation/2)
   end
 
-  def apply_unstr_canvas_operation(canvas_id, user_id, operation) do
-    seq = next_unstr_canvas_sequence(canvas_id)
+  def apply_workspace_operation(canvas_id, user_id, operation) do
+    seq = next_workspace_sequence(canvas_id)
 
     event_attrs = %{
       operation: operation,
       seq: seq,
-      unstr_canvas_id: canvas_id,
+      workspace_id: canvas_id,
       user_id: user_id
     }
 
     case Repo.insert(
-           Psc.Canvas.UnstrCanvasEvent.changeset(%Psc.Canvas.UnstrCanvasEvent{}, event_attrs)
+           Psc.Canvas.WorkspaceEvent.changeset(%Psc.Canvas.WorkspaceEvent{}, event_attrs)
          ) do
       {:ok, _event} ->
         Phoenix.PubSub.broadcast(
           Psc.PubSub,
-          pubsub_topic_unstr(canvas_id),
+          pubsub_topic_workspace(canvas_id),
           {:operation, user_id, operation, seq}
         )
 
@@ -1217,23 +1217,23 @@ defmodule Psc.Canvas do
   @doc """
   Apply operation and broadcast with a per-client id.
   """
-  def apply_unstr_canvas_operation(canvas_id, user_id, client_id, operation) do
-    seq = next_unstr_canvas_sequence(canvas_id)
+  def apply_workspace_operation(canvas_id, user_id, client_id, operation) do
+    seq = next_workspace_sequence(canvas_id)
 
     event_attrs = %{
       operation: operation,
       seq: seq,
-      unstr_canvas_id: canvas_id,
+      workspace_id: canvas_id,
       user_id: user_id
     }
 
     case Repo.insert(
-           Psc.Canvas.UnstrCanvasEvent.changeset(%Psc.Canvas.UnstrCanvasEvent{}, event_attrs)
+           Psc.Canvas.WorkspaceEvent.changeset(%Psc.Canvas.WorkspaceEvent{}, event_attrs)
          ) do
       {:ok, _event} ->
         Phoenix.PubSub.broadcast(
           Psc.PubSub,
-          pubsub_topic_unstr(canvas_id),
+          pubsub_topic_workspace(canvas_id),
           {:operation, user_id, client_id, operation, seq}
         )
 
@@ -1244,21 +1244,21 @@ defmodule Psc.Canvas do
     end
   end
 
-  def save_unstr_canvas_content_to_db(canvas_id, cells) do
-    case get_unstr_canvas(canvas_id) do
+  def save_workspace_content_to_db(canvas_id, cells) do
+    case get_workspace(canvas_id) do
       nil ->
         {:error, :not_found}
 
       canvas ->
         # Floored at the stored snapshot_seq for the same reason as
-        # next_unstr_canvas_sequence/1: events at or below it are already pruned,
+        # next_workspace_sequence/1: events at or below it are already pruned,
         # so a save with no pending events sees max(seq) = nil and would otherwise
         # write 0 back over the marker.
         max_seq =
           max(
             Repo.one(
-              from(e in Psc.Canvas.UnstrCanvasEvent,
-                where: e.unstr_canvas_id == ^canvas_id,
+              from(e in Psc.Canvas.WorkspaceEvent,
+                where: e.workspace_id == ^canvas_id,
                 select: max(e.seq)
               )
             ) || 0,
@@ -1273,7 +1273,7 @@ defmodule Psc.Canvas do
 
         changeset =
           canvas
-          |> UnstrCanvas.changeset(%{cells: cells, snapshot_seq: max_seq})
+          |> Workspace.changeset(%{cells: cells, snapshot_seq: max_seq})
           |> Ecto.Changeset.put_change(:touch_map, merged_touch_map(canvas, events))
           |> Ecto.Changeset.put_change(
             :edit_stats,
@@ -1286,8 +1286,8 @@ defmodule Psc.Canvas do
           case Repo.update(changeset, stale_error_field: :base) do
             {:ok, canvas} ->
               Repo.delete_all(
-                from(e in Psc.Canvas.UnstrCanvasEvent,
-                  where: e.unstr_canvas_id == ^canvas_id and e.seq <= ^max_seq
+                from(e in Psc.Canvas.WorkspaceEvent,
+                  where: e.workspace_id == ^canvas_id and e.seq <= ^max_seq
                 )
               )
 
@@ -1306,14 +1306,14 @@ defmodule Psc.Canvas do
   The stored map covers everything up to `snapshot_seq`; the pending tail is
   folded on the fly, the same way the next save will fold it.
   """
-  def unstr_canvas_edit_stats(%UnstrCanvas{} = canvas) do
+  def workspace_edit_stats(%Workspace{} = canvas) do
     EditStats.fold(canvas.edit_stats, canvas.cells, pending_events(canvas))
   end
 
   # The events after the snapshot, in order, as `{operation, user_id, inserted_at}`.
   defp pending_events(canvas) do
-    from(e in Psc.Canvas.UnstrCanvasEvent,
-      where: e.unstr_canvas_id == ^canvas.id and e.seq > ^(canvas.snapshot_seq || 0),
+    from(e in Psc.Canvas.WorkspaceEvent,
+      where: e.workspace_id == ^canvas.id and e.seq > ^(canvas.snapshot_seq || 0),
       order_by: [asc: e.seq],
       select: {e.operation, e.user_id, e.inserted_at}
     )
@@ -1326,7 +1326,10 @@ defmodule Psc.Canvas do
         case operation do
           %{"type" => "update_cell", "cell_key" => key} when is_binary(key) ->
             stamp = iso8601(at)
-            key = Psc.Canvas.Sheets.scoped_key(operation["sheet"], key)
+
+            key =
+              Psc.Canvas.Canvases.scoped_key(Psc.Canvas.Canvases.operation_canvas(operation), key)
+
             Map.update(acc, key, stamp, &max(stamp, &1))
 
           _other ->
@@ -1355,9 +1358,9 @@ defmodule Psc.Canvas do
   def sweep_folded_events do
     {deleted, _} =
       Repo.delete_all(
-        from(e in Psc.Canvas.UnstrCanvasEvent,
-          join: c in UnstrCanvas,
-          on: c.id == e.unstr_canvas_id,
+        from(e in Psc.Canvas.WorkspaceEvent,
+          join: c in Workspace,
+          on: c.id == e.workspace_id,
           where: e.seq <= c.snapshot_seq
         )
       )
@@ -1375,8 +1378,8 @@ defmodule Psc.Canvas do
 
   @doc "The versions of a canvas, oldest first, with their authors."
   def list_pivots(canvas_id) do
-    from(p in UnstrCanvasPivot,
-      where: p.unstr_canvas_id == ^canvas_id,
+    from(p in WorkspacePivot,
+      where: p.workspace_id == ^canvas_id,
       order_by: [asc: p.inserted_at],
       preload: :author
     )
@@ -1385,14 +1388,14 @@ defmodule Psc.Canvas do
 
   @doc "The id of the version the canvas currently holds."
   def head_pivot_id(canvas_id) do
-    Repo.one(from(c in UnstrCanvas, where: c.id == ^canvas_id, select: c.head_pivot_id))
+    Repo.one(from(c in Workspace, where: c.id == ^canvas_id, select: c.head_pivot_id))
   end
 
   @doc "The version the canvas currently holds, or nil."
   def head_pivot(canvas_id) do
     Repo.one(
-      from(p in UnstrCanvasPivot,
-        join: c in UnstrCanvas,
+      from(p in WorkspacePivot,
+        join: c in Workspace,
         on: c.head_pivot_id == p.id,
         where: c.id == ^canvas_id
       )
@@ -1400,8 +1403,8 @@ defmodule Psc.Canvas do
   end
 
   @doc "A changeset for the form that names a version."
-  def change_pivot(pivot \\ %UnstrCanvasPivot{}, attrs \\ %{}) do
-    UnstrCanvasPivot.changeset(pivot, attrs)
+  def change_pivot(pivot \\ %WorkspacePivot{}, attrs \\ %{}) do
+    WorkspacePivot.changeset(pivot, attrs)
   end
 
   @doc """
@@ -1429,18 +1432,18 @@ defmodule Psc.Canvas do
   def start_draft(canvas_id, user_id) do
     Repo.transaction(fn ->
       canvas = lock_canvas!(canvas_id)
-      head = canvas.head_pivot_id && Repo.get(UnstrCanvasPivot, canvas.head_pivot_id)
+      head = canvas.head_pivot_id && Repo.get(WorkspacePivot, canvas.head_pivot_id)
 
-      if head && UnstrCanvasPivot.draft?(head) do
+      if head && WorkspacePivot.draft?(head) do
         :exists
       else
         draft =
-          Repo.insert!(%UnstrCanvasPivot{
-            unstr_canvas_id: canvas_id,
+          Repo.insert!(%WorkspacePivot{
+            workspace_id: canvas_id,
             author_id: user_id,
             parent_id: head && head.id,
             kind: "draft",
-            cells: get_unstr_canvas_content(canvas_id)
+            cells: get_workspace_content(canvas_id)
           })
 
         canvas |> Ecto.Changeset.change(head_pivot_id: draft.id) |> Repo.update!()
@@ -1458,7 +1461,7 @@ defmodule Psc.Canvas do
   snapshot; an earlier draft keeps the one it was left with.
   """
   def name_pivot(canvas_id, pivot_id, attrs) when is_binary(pivot_id) do
-    case Repo.get_by(UnstrCanvasPivot, id: pivot_id, unstr_canvas_id: canvas_id) do
+    case Repo.get_by(WorkspacePivot, id: pivot_id, workspace_id: canvas_id) do
       nil -> {:error, :not_found}
       pivot -> name_pivot(canvas_id, pivot, attrs)
     end
@@ -1466,16 +1469,16 @@ defmodule Psc.Canvas do
 
   def name_pivot(
         canvas_id,
-        %UnstrCanvasPivot{unstr_canvas_id: canvas_id, kind: "draft"} = pivot,
+        %WorkspacePivot{workspace_id: canvas_id, kind: "draft"} = pivot,
         attrs
       ) do
     cells =
       if head_pivot_id(canvas_id) == pivot.id,
-        do: get_unstr_canvas_content(canvas_id),
+        do: get_workspace_content(canvas_id),
         else: pivot.cells
 
     pivot
-    |> UnstrCanvasPivot.changeset(attrs)
+    |> WorkspacePivot.changeset(attrs)
     |> Ecto.Changeset.put_change(:kind, "pivot")
     |> Ecto.Changeset.put_change(:cells, cells)
     |> Repo.update()
@@ -1492,7 +1495,7 @@ defmodule Psc.Canvas do
   lost), moves the pointer, and returns the `replace_cells` operation for the
   caller to apply, so every open editor converges through the event path.
   """
-  def load_pivot(canvas_id, %UnstrCanvasPivot{unstr_canvas_id: canvas_id} = pivot) do
+  def load_pivot(canvas_id, %WorkspacePivot{workspace_id: canvas_id} = pivot) do
     Repo.transaction(fn ->
       canvas = lock_canvas!(canvas_id)
 
@@ -1518,8 +1521,8 @@ defmodule Psc.Canvas do
   def fork_pivot(canvas, pivot, user_id, opts \\ [])
 
   def fork_pivot(
-        %UnstrCanvas{id: canvas_id} = canvas,
-        %UnstrCanvasPivot{unstr_canvas_id: canvas_id} = pivot,
+        %Workspace{id: canvas_id} = canvas,
+        %WorkspacePivot{workspace_id: canvas_id} = pivot,
         user_id,
         opts
       ) do
@@ -1540,7 +1543,7 @@ defmodule Psc.Canvas do
     else
       version = pivot.name || "Unnamed changes"
 
-      create_unstr_canvas(user_id, attrs, %{
+      create_workspace(user_id, attrs, %{
         name: version,
         rationale: "Forked from \"#{name}\" at \"#{version}\"."
       })
@@ -1556,13 +1559,13 @@ defmodule Psc.Canvas do
 
     Repo.transaction(fn ->
       {:ok, fork} =
-        create_unstr_canvas(user_id, attrs, %{
+        create_workspace(user_id, attrs, %{
           name: first.name || "Initial version",
           rationale: first.rationale || "The canvas as it was created."
         })
 
       root =
-        UnstrCanvasPivot
+        WorkspacePivot
         |> Repo.get!(fork.head_pivot_id)
         |> Ecto.Changeset.change(
           author_id: first.author_id,
@@ -1572,8 +1575,8 @@ defmodule Psc.Canvas do
 
       copied =
         Enum.reduce(rest, root, fn version, parent ->
-          Repo.insert!(%UnstrCanvasPivot{
-            unstr_canvas_id: fork.id,
+          Repo.insert!(%WorkspacePivot{
+            workspace_id: fork.id,
             parent_id: parent.id,
             author_id: version.author_id,
             name: version.name,
@@ -1598,24 +1601,24 @@ defmodule Psc.Canvas do
   parent is unknown hangs off the root, every version is authored by the
   importer, and the canvas holds the version that was `head_id`.
   """
-  def import_unstr_canvas(user_id, attrs, versions \\ [], head_id \\ nil)
+  def import_workspace(user_id, attrs, versions \\ [], head_id \\ nil)
 
-  def import_unstr_canvas(user_id, attrs, [], _head_id) do
-    create_unstr_canvas(user_id, attrs, %{
+  def import_workspace(user_id, attrs, [], _head_id) do
+    create_workspace(user_id, attrs, %{
       name: "Imported",
       rationale: "Imported from a Markdown export."
     })
   end
 
-  def import_unstr_canvas(user_id, attrs, [first | rest], head_id) do
+  def import_workspace(user_id, attrs, [first | rest], head_id) do
     Repo.transaction(fn ->
       with {:ok, canvas} <-
-             create_unstr_canvas(user_id, attrs, %{
+             create_workspace(user_id, attrs, %{
                name: first.name || "Initial version",
                rationale: first.rationale || "The canvas as it was created."
              }) do
         root =
-          UnstrCanvasPivot
+          WorkspacePivot
           |> Repo.get!(canvas.head_pivot_id)
           |> Ecto.Changeset.change(
             Enum.reject(
@@ -1628,8 +1631,8 @@ defmodule Psc.Canvas do
         ids =
           Enum.reduce(rest, %{first.id => root.id}, fn version, ids ->
             pivot =
-              Repo.insert!(%UnstrCanvasPivot{
-                unstr_canvas_id: canvas.id,
+              Repo.insert!(%WorkspacePivot{
+                workspace_id: canvas.id,
                 parent_id: Map.get(ids, version.parent_id, root.id),
                 author_id: user_id,
                 name: version.name,
@@ -1652,18 +1655,18 @@ defmodule Psc.Canvas do
   end
 
   # A version and its ancestors, root first.
-  defp lineage(%UnstrCanvasPivot{parent_id: nil} = pivot), do: [pivot]
+  defp lineage(%WorkspacePivot{parent_id: nil} = pivot), do: [pivot]
 
   defp lineage(pivot) do
-    case Repo.get(UnstrCanvasPivot, pivot.parent_id) do
+    case Repo.get(WorkspacePivot, pivot.parent_id) do
       nil -> [pivot]
       parent -> lineage(parent) ++ [pivot]
     end
   end
 
   # The version the canvas holds is the live content; any other is its snapshot.
-  defp version_cells(canvas_id, %UnstrCanvasPivot{id: id}, id),
-    do: get_unstr_canvas_content(canvas_id)
+  defp version_cells(canvas_id, %WorkspacePivot{id: id}, id),
+    do: get_workspace_content(canvas_id)
 
   defp version_cells(_canvas_id, pivot, _head_id), do: pivot.cells
 
@@ -1672,15 +1675,15 @@ defmodule Psc.Canvas do
   and loads it. The draft being left keeps its content. Returns the draft and
   the `replace_cells` operation for the caller to apply, as `load_pivot/2`.
   """
-  def fork_in_place(canvas_id, %UnstrCanvasPivot{unstr_canvas_id: canvas_id} = pivot, user_id) do
+  def fork_in_place(canvas_id, %WorkspacePivot{workspace_id: canvas_id} = pivot, user_id) do
     Repo.transaction(fn ->
       canvas = lock_canvas!(canvas_id)
       cells = version_cells(canvas_id, pivot, canvas.head_pivot_id)
       freeze_head_draft(canvas)
 
       draft =
-        Repo.insert!(%UnstrCanvasPivot{
-          unstr_canvas_id: canvas_id,
+        Repo.insert!(%WorkspacePivot{
+          workspace_id: canvas_id,
           author_id: user_id,
           parent_id: pivot.id,
           kind: "draft",
@@ -1696,17 +1699,17 @@ defmodule Psc.Canvas do
   def fork_in_place(_canvas_id, _pivot, _user_id), do: {:error, :not_found}
 
   defp lock_canvas!(canvas_id) do
-    from(c in UnstrCanvas, where: c.id == ^canvas_id, lock: "FOR UPDATE") |> Repo.one!()
+    from(c in Workspace, where: c.id == ^canvas_id, lock: "FOR UPDATE") |> Repo.one!()
   end
 
   # The draft being left keeps the content it had, so it can be loaded again.
-  defp freeze_head_draft(%UnstrCanvas{head_pivot_id: nil}), do: :ok
+  defp freeze_head_draft(%Workspace{head_pivot_id: nil}), do: :ok
 
   defp freeze_head_draft(canvas) do
-    case Repo.get(UnstrCanvasPivot, canvas.head_pivot_id) do
-      %UnstrCanvasPivot{kind: "draft"} = draft ->
+    case Repo.get(WorkspacePivot, canvas.head_pivot_id) do
+      %WorkspacePivot{kind: "draft"} = draft ->
         draft
-        |> Ecto.Changeset.change(cells: get_unstr_canvas_content(canvas.id))
+        |> Ecto.Changeset.change(cells: get_workspace_content(canvas.id))
         |> Repo.update!()
 
       _named ->
@@ -1716,6 +1719,6 @@ defmodule Psc.Canvas do
 
   # Other open editors refresh their History tab and their idea of the head.
   defp broadcast_pivots(canvas_id) do
-    Phoenix.PubSub.broadcast(Psc.PubSub, pubsub_topic_unstr(canvas_id), {:pivots_changed})
+    Phoenix.PubSub.broadcast(Psc.PubSub, pubsub_topic_workspace(canvas_id), {:pivots_changed})
   end
 end

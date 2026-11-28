@@ -220,7 +220,7 @@ defmodule PscWeb.CatalogLiveTest do
                lv |> render_click("use_template", %{"id" => template.id})
 
       assert to =~ "/canvas/"
-      assert [%{name: "Usable Tpl"}] = Canvas.list_user_unstr_canvases(user.id)
+      assert [%{name: "Usable Tpl"}] = Canvas.list_user_workspaces(user.id)
       assert Canvas.get_canvas_layout(template.id).use_count == 1
     end
 
@@ -238,7 +238,7 @@ defmodule PscWeb.CatalogLiveTest do
                lv |> render_click("use_template", %{"id" => template.id})
 
       assert to =~ "/canvas/"
-      assert [%{name: "Not Mine"}] = Canvas.list_user_unstr_canvases(user.id)
+      assert [%{name: "Not Mine"}] = Canvas.list_user_workspaces(user.id)
       assert Canvas.get_canvas_layout(template.id).use_count == 1
     end
 
@@ -268,7 +268,7 @@ defmodule PscWeb.CatalogLiveTest do
 
       html = lv |> render_click("use_template", %{"id" => template.id})
       assert html =~ "Template not found"
-      assert Canvas.list_user_unstr_canvases(user.id) == []
+      assert Canvas.list_user_workspaces(user.id) == []
 
       html = lv |> render_click("fork_template", %{"id" => template.id})
       assert html =~ "Template not found"

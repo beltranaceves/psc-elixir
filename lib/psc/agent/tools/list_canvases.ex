@@ -18,8 +18,8 @@ defmodule Psc.Agent.Tools.ListCanvases do
   @impl true
   def run(_params, context) do
     with {:ok, user} <- Scope.user(context) do
-      owned = Enum.map(Canvas.list_user_unstr_canvases(user.id), &summarise(&1, "owner"))
-      shared = Enum.map(Canvas.list_shared_unstr_canvases(user.email), &summarise(&1, "shared"))
+      owned = Enum.map(Canvas.list_user_workspaces(user.id), &summarise(&1, "owner"))
+      shared = Enum.map(Canvas.list_shared_workspaces(user.email), &summarise(&1, "shared"))
 
       {:ok,
        %{

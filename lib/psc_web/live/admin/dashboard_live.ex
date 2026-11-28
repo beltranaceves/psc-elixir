@@ -113,7 +113,7 @@ defmodule PscWeb.Admin.DashboardLive do
               trend={@trends.templates}
             />
             <.stat_card
-              label="Canvases"
+              label="Workspaces"
               value={@stats.canvases}
               hint="across all users"
               icon="hero-table-cells"
@@ -139,7 +139,7 @@ defmodule PscWeb.Admin.DashboardLive do
               <h3 class="text-sm font-medium text-base-content">Event log</h3>
 
               <dl class="mt-4 space-y-2 text-sm">
-                <.event_row label="Canvas events" used={@stats.canvas_events} />
+                <.event_row label="Workspace events" used={@stats.canvas_events} />
                 <.event_row label="Note events" used={@stats.note_events} />
               </dl>
 
@@ -209,9 +209,9 @@ defmodule PscWeb.Admin.DashboardLive do
           <div class="grid gap-4 lg:grid-cols-2">
             <.recent_list
               kind={:canvas}
-              title="Latest canvases"
+              title="Latest workspaces"
               items={@recent.canvases}
-              empty="No canvases yet."
+              empty="No workspaces yet."
             />
 
             <.recent_list
@@ -253,7 +253,7 @@ defmodule PscWeb.Admin.DashboardLive do
             <.resource_link
               navigate={~p"/admin/canvases"}
               icon="hero-table-cells"
-              title="Canvases"
+              title="Workspaces"
               body="Owners, read-only"
               count={@stats.canvases}
             />
@@ -493,10 +493,10 @@ defmodule PscWeb.Admin.DashboardLive do
     |> Enum.join(" ")
   end
 
-  defp notes_hint(%{canvases: 0}), do: "attached to canvases"
+  defp notes_hint(%{canvases: 0}), do: "attached to workspaces"
 
   defp notes_hint(%{canvases: canvases, notes: notes}),
-    do: "#{Float.round(notes / canvases, 1)} per canvas"
+    do: "#{Float.round(notes / canvases, 1)} per workspace"
 
   defp pluralize(1, singular), do: "1 #{singular}"
   defp pluralize(count, singular), do: "#{count} #{singular}s"

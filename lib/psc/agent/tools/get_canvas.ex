@@ -85,9 +85,9 @@ defmodule Psc.Agent.Tools.GetCanvas do
            end),
          cell_count: length(cell_keys),
          filled_cell_count: filled,
-         # A canvas can hold several boards (`Psc.Canvas.Sheets`). The fields
-         # above describe the first; `cells["$sheets"]["data"]` holds the rest.
-         sheets: sheet_summaries(cells),
+         # A workspace can hold several canvases (`Psc.Canvas.Canvases`). The fields
+         # above describe the first; `cells["$canvases"]["data"]` holds the rest.
+         canvases: canvas_summaries(cells),
          updated_at: Scope.iso8601(canvas.updated_at),
          refs: [
            Ref.canvas(canvas.id, canvas.name, canvas.description)
@@ -97,11 +97,11 @@ defmodule Psc.Agent.Tools.GetCanvas do
     end
   end
 
-  defp fetch(id), do: Canvas.get_unstr_canvas(id) || {:error, @not_found}
+  defp fetch(id), do: Canvas.get_workspace(id) || {:error, @not_found}
 
-  defp sheet_summaries(cells) do
-    for %{"id" => id, "name" => name} <- Psc.Canvas.Sheets.list(cells) do
-      board = Psc.Canvas.Sheets.view(cells, id)
+  defp canvas_summaries(cells) do
+    for %{"id" => id, "name" => name} <- Psc.Canvas.Canvases.list(cells) do
+      board = Psc.Canvas.Canvases.view(cells, id)
       keys = Enum.map(Structure.cards(board), & &1.key)
 
       %{
@@ -132,7 +132,7 @@ defmodule Psc.Agent.Tools.GetCanvas do
   end
 
   defp authorize(canvas, user) do
-    if Canvas.can_access_unstr_canvas?(canvas, user.email) do
+    if Canvas.can_access_workspace?(canvas, user.email) do
       :ok
     else
       {:error, @not_found}

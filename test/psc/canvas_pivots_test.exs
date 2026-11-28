@@ -4,13 +4,13 @@ defmodule Psc.CanvasPivotsTest do
   alias Psc.AccountsFixtures
   alias Psc.Canvas
   alias Psc.Canvas.Structure
-  alias Psc.Canvas.UnstrCanvasCRDT
+  alias Psc.Canvas.WorkspaceCRDT
 
   setup do
     owner = AccountsFixtures.user_fixture()
 
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(owner.id, %{"name" => "Plan", "cells" => Canvas.psc_cells()})
+      Canvas.create_workspace(owner.id, %{"name" => "Plan", "cells" => Canvas.psc_cells()})
 
     key = canvas.cells |> Structure.cell_keys() |> hd()
     %{owner: owner, canvas: canvas, key: key}
@@ -18,7 +18,7 @@ defmodule Psc.CanvasPivotsTest do
 
   defp edit(canvas, user, key, value) do
     op = %{"type" => "update_cell", "cell_key" => key, "field" => "content", "value" => value}
-    {:ok, _seq} = Canvas.apply_unstr_canvas_operation(canvas.id, user.id, op)
+    {:ok, _seq} = Canvas.apply_workspace_operation(canvas.id, user.id, op)
   end
 
   # What the editor does on an edit: record it, then start a draft if needed.
@@ -67,7 +67,7 @@ defmodule Psc.CanvasPivotsTest do
     end
 
     test "tells other editors", %{owner: o, canvas: c, key: key} do
-      Phoenix.PubSub.subscribe(Psc.PubSub, Canvas.pubsub_topic_unstr(c.id))
+      Phoenix.PubSub.subscribe(Psc.PubSub, Canvas.pubsub_topic_workspace(c.id))
       edit_and_draft(c, o, key, "idea")
       assert_receive {:pivots_changed}
     end
@@ -118,9 +118,9 @@ defmodule Psc.CanvasPivotsTest do
       assert Canvas.head_pivot_id(c.id) == root.id
       assert length(Canvas.list_pivots(c.id)) == 2
 
-      current = Canvas.get_unstr_canvas_content(c.id)
+      current = Canvas.get_workspace_content(c.id)
 
-      assert UnstrCanvasCRDT.apply_operation(op, current)[key]["content"] ==
+      assert WorkspaceCRDT.apply_operation(op, current)[key]["content"] ==
                root.cells[key]["content"]
 
       # Editing the loaded version branches: a new draft under the root.
@@ -144,7 +144,7 @@ defmodule Psc.CanvasPivotsTest do
       [root] = Canvas.list_pivots(c.id)
       op = %{"type" => "replace_cells", "cells" => Map.put(root.cells, "$name", "Old")}
 
-      assert UnstrCanvasCRDT.apply_operation(op, %{"$name" => "New"})["$name"] == "New"
+      assert WorkspaceCRDT.apply_operation(op, %{"$name" => "New"})["$name"] == "New"
     end
   end
 
@@ -162,7 +162,7 @@ defmodule Psc.CanvasPivotsTest do
       assert fork.head_pivot_id == root.id
 
       edit(fork, other, key, "changed")
-      assert Canvas.get_unstr_canvas_content(c.id)[key]["content"] == "idea"
+      assert Canvas.get_workspace_content(c.id)[key]["content"] == "idea"
     end
 
     test "with history copies the lineage, not the other branches",
@@ -212,9 +212,9 @@ defmodule Psc.CanvasPivotsTest do
       assert draft.parent_id == root.id
       assert Canvas.head_pivot_id(c.id) == draft.id
 
-      current = Canvas.get_unstr_canvas_content(c.id)
+      current = Canvas.get_workspace_content(c.id)
 
-      assert UnstrCanvasCRDT.apply_operation(op, current)[key]["content"] ==
+      assert WorkspaceCRDT.apply_operation(op, current)[key]["content"] ==
                root.cells[key]["content"]
 
       # The draft that was left keeps its content.

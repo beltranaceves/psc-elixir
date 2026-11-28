@@ -5,7 +5,7 @@ defmodule Psc.CanvasFulcrumsTest do
   alias Psc.Canvas
   alias Psc.Canvas.Fulcrums
   alias Psc.Canvas.Structure
-  alias Psc.Canvas.UnstrCanvasCRDT
+  alias Psc.Canvas.WorkspaceCRDT
 
   defp with_fulcrums(cells, mode, active) do
     [a, b, c | _] = Structure.cell_keys(cells)
@@ -101,7 +101,7 @@ defmodule Psc.CanvasFulcrumsTest do
       snapshot = before |> Map.put("$active_fulcrums", []) |> Map.put("fulcrum_mode", "off")
 
       after_load =
-        UnstrCanvasCRDT.apply_operation(%{"type" => "replace_cells", "cells" => snapshot}, before)
+        WorkspaceCRDT.apply_operation(%{"type" => "replace_cells", "cells" => snapshot}, before)
 
       assert after_load["$active_fulcrums"] == ["f1"]
       assert after_load["fulcrum_mode"] == "multiple"
@@ -112,10 +112,10 @@ defmodule Psc.CanvasFulcrumsTest do
 
       cells = with_fulcrums(Canvas.psc_cells(), "single", [])
       op = %{"type" => "set_fulcrum_mode", "mode" => "off"}
-      assert UnstrCanvasCRDT.apply_operation(op, cells)["fulcrum_mode"] == "off"
+      assert WorkspaceCRDT.apply_operation(op, cells)["fulcrum_mode"] == "off"
 
       junk = %{"type" => "set_fulcrum_mode", "mode" => "nonsense"}
-      assert UnstrCanvasCRDT.apply_operation(junk, cells)["fulcrum_mode"] == "single"
+      assert WorkspaceCRDT.apply_operation(junk, cells)["fulcrum_mode"] == "single"
     end
 
     test "a canvas made from a template gets a copy of its fulcrums" do

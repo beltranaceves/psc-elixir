@@ -12,7 +12,7 @@ defmodule Psc.InsightsTest do
     user = AccountsFixtures.user_fixture()
 
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "Insights canvas",
         "cells" =>
           InsightsFixtures.cells([
@@ -56,7 +56,7 @@ defmodule Psc.InsightsTest do
 
   test "a shared user can read and run it", %{scope: scope, canvas: canvas} do
     other = AccountsFixtures.user_fixture()
-    {:ok, _canvas} = Canvas.update_unstr_canvas(canvas, %{"shared_with" => [other.email]})
+    {:ok, _canvas} = Canvas.update_workspace(canvas, %{"shared_with" => [other.email]})
     other_scope = Scope.for_user(other)
 
     assert {:ok, _report} = Insights.run(scope, canvas, canvas.cells)
@@ -125,14 +125,14 @@ defmodule Psc.InsightsTest do
     canvas: canvas
   } do
     assert {:ok, _seq} =
-             Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+             Canvas.apply_workspace_operation(canvas.id, user.id, %{
                "type" => "update_cell",
                "cell_key" => "r1_c1",
                "field" => "content",
                "value" => "Edited once"
              })
 
-    assert {:ok, saved} = Canvas.save_unstr_canvas_content_to_db(canvas.id, canvas.cells)
+    assert {:ok, saved} = Canvas.save_workspace_content_to_db(canvas.id, canvas.cells)
     assert is_binary(saved.touch_map["r1_c1"])
     refute Map.has_key?(saved.touch_map, "r1_c2")
   end
@@ -140,7 +140,7 @@ defmodule Psc.InsightsTest do
   test "a save folds the pruned edits into edit_stats", %{user: user, canvas: canvas} do
     for value <- ["Teams need a faster onboarding path now", "Short"] do
       {:ok, _seq} =
-        Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+        Canvas.apply_workspace_operation(canvas.id, user.id, %{
           "type" => "update_cell",
           "cell_key" => "r1_c1",
           "field" => "content",
@@ -149,16 +149,16 @@ defmodule Psc.InsightsTest do
     end
 
     # Before the save the pending tail is folded on the fly.
-    pending = Canvas.unstr_canvas_edit_stats(Canvas.get_unstr_canvas(canvas.id))
+    pending = Canvas.workspace_edit_stats(Canvas.get_workspace(canvas.id))
     assert pending["cells"]["r1_c1"] == 2
 
-    assert {:ok, saved} = Canvas.save_unstr_canvas_content_to_db(canvas.id, canvas.cells)
+    assert {:ok, saved} = Canvas.save_workspace_content_to_db(canvas.id, canvas.cells)
     assert saved.edit_stats["cells"]["r1_c1"] == 2
     assert %{"edits" => 2} = saved.edit_stats["users"][to_string(user.id)]
     assert is_binary(saved.edit_stats["since"])
 
     # The events are pruned, and reading again does not count them twice.
-    assert Canvas.unstr_canvas_edit_stats(saved)["cells"]["r1_c1"] == 2
+    assert Canvas.workspace_edit_stats(saved)["cells"]["r1_c1"] == 2
   end
 
   test "the overview names the editors and respects access", %{
@@ -167,14 +167,14 @@ defmodule Psc.InsightsTest do
     canvas: canvas
   } do
     {:ok, _seq} =
-      Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+      Canvas.apply_workspace_operation(canvas.id, user.id, %{
         "type" => "update_cell",
         "cell_key" => "r1_c2",
         "field" => "content",
         "value" => "A risk"
       })
 
-    canvas = Canvas.get_unstr_canvas(canvas.id)
+    canvas = Canvas.get_workspace(canvas.id)
 
     assert {:ok, %{tiles: tiles, since: %DateTime{}}} =
              Insights.overview(scope, canvas, canvas.cells, %{})

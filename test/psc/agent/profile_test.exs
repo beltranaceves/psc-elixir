@@ -60,7 +60,7 @@ defmodule Psc.Agent.ProfileTest do
     user = Psc.AccountsFixtures.user_fixture()
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{
+      Psc.Canvas.create_workspace(user.id, %{
         "name" => "Profile canvas",
         "cells" => Psc.Canvas.blank_cells(),
         "agent_config" => %{
@@ -90,7 +90,7 @@ defmodule Psc.Agent.ProfileTest do
     user = Psc.AccountsFixtures.user_fixture()
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{
+      Psc.Canvas.create_workspace(user.id, %{
         "name" => "Legacy disabled canvas",
         "cells" => Psc.Canvas.blank_cells(),
         "agent_config" => %{"enabled" => false}

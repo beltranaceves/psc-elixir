@@ -14,7 +14,7 @@ test.describe('authenticated app', () => {
   test('canvases index loads', async ({ page }) => {
     await page.goto('/canvas');
     await expect(page).toHaveURL(/\/canvas/);
-    await expect(page.locator('#header-page-title')).toHaveText('Canvases');
+    await expect(page.locator('#header-page-title')).toHaveText('Workspaces');
     await expect(page.locator('main h1')).toHaveCount(0);
   });
 

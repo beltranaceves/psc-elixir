@@ -32,7 +32,7 @@ defmodule Psc.AgentTest do
 
   test "the first message pins the profile and role", %{user: user} do
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{
+      Psc.Canvas.create_workspace(user.id, %{
         "name" => "Pinned",
         "cells" => Psc.Canvas.blank_cells(),
         "agent_config" => %{

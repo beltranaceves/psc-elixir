@@ -23,7 +23,7 @@ defmodule Psc.Insights.LLMTest do
       })
 
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "AI canvas",
         "description" => "A canvas about onboarding",
         "cells" =>

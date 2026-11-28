@@ -19,8 +19,8 @@ async function createBentoAndOpen(page: import('@playwright/test').Page, name: s
 
   // The built-in Bento Board is a card in the picker like any template.
   await page.getByRole('button', { name: 'Start from Bento Board' }).click();
-  await page.getByPlaceholder('Enter canvas name...').fill(name);
-  await page.getByRole('button', { name: 'Create Canvas' }).click();
+  await page.getByPlaceholder('Enter workspace name...').fill(name);
+  await page.getByRole('button', { name: 'Create Workspace' }).click();
 
   await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
   await expect(page.locator('#canvas-bento')).toBeVisible();

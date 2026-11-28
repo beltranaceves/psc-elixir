@@ -20,7 +20,7 @@ defmodule PscWeb.CanvasHintsLiveTest do
     CanvasFixtures.canvas_layout_fixture(%{author_id: user.id, layout_map: lm})
   end
 
-  defp cells(canvas), do: Canvas.get_unstr_canvas_content(canvas.id)
+  defp cells(canvas), do: Canvas.get_workspace_content(canvas.id)
 
   describe "canvas" do
     test "cells, rows and columns with a hint show a tooltip", %{conn: conn, user: user} do

@@ -14,11 +14,11 @@ defmodule PscWeb.CanvasBackdropController do
   alias Psc.Canvas.Structure
 
   def show(conn, %{"id" => id}) do
-    canvas = Canvas.get_unstr_canvas_with_author(id)
+    canvas = Canvas.get_workspace_with_author(id)
     email = conn.assigns.current_scope.user.email
 
-    with true <- canvas != nil and Canvas.can_access_unstr_canvas?(canvas, email),
-         url when is_binary(url) <- Structure.backdrop(Canvas.get_unstr_canvas_content(id)).url,
+    with true <- canvas != nil and Canvas.can_access_workspace?(canvas, email),
+         url when is_binary(url) <- Structure.backdrop(Canvas.get_workspace_content(id)).url,
          true <- BackdropFetch.external?(url) do
       serve(conn, BackdropFetch.fetch(url))
     else

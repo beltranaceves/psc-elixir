@@ -74,11 +74,11 @@ defmodule PscWeb.CatalogLive.Index do
           {:ok, canvas} ->
             {:noreply,
              socket
-             |> put_flash(:success, "Canvas created from template")
+             |> put_flash(:success, "Workspace created from template")
              |> redirect(to: ~p"/canvas/#{canvas.id}")}
 
           {:error, _changeset} ->
-            {:noreply, put_flash(socket, :error, "Failed to create canvas from template")}
+            {:noreply, put_flash(socket, :error, "Failed to create workspace from template")}
         end
 
       _ ->

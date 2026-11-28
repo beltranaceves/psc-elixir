@@ -8,7 +8,7 @@ defmodule Psc.AdminTest do
 
   alias Psc.Admin
   alias Psc.Canvas
-  alias Psc.Canvas.UnstrCanvas
+  alias Psc.Canvas.Workspace
   alias Psc.Repo
 
   describe "stats/0" do
@@ -98,11 +98,11 @@ defmodule Psc.AdminTest do
       older = canvas_fixture(%{:user => user, "name" => "Older"})
       newer = canvas_fixture(%{:user => user, "name" => "Newer"})
 
-      Repo.update_all(from(c in UnstrCanvas, where: c.id == ^older.id),
+      Repo.update_all(from(c in Workspace, where: c.id == ^older.id),
         set: [updated_at: ~N[2026-01-01 00:00:00]]
       )
 
-      Repo.update_all(from(c in UnstrCanvas, where: c.id == ^newer.id),
+      Repo.update_all(from(c in Workspace, where: c.id == ^newer.id),
         set: [updated_at: ~N[2026-01-02 00:00:00]]
       )
 

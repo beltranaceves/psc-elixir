@@ -73,10 +73,10 @@ defmodule PscWeb.CanvasExportTest do
     end
 
     test "names the file after the canvas" do
-      assert PscWeb.UnstrCanvasLive.Editor.export_filename("Q3 Plan: Café!", "png") ==
+      assert PscWeb.WorkspaceLive.Editor.export_filename("Q3 Plan: Café!", "png") ==
                "q3-plan-café.png"
 
-      assert PscWeb.UnstrCanvasLive.Editor.export_filename("  ", "svg") == "canvas.svg"
+      assert PscWeb.WorkspaceLive.Editor.export_filename("  ", "svg") == "canvas.svg"
     end
 
     test "an external backdrop is drawn through the server; a site path is not", %{

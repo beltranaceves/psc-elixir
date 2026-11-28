@@ -29,8 +29,8 @@ async function createCanvasAndOpen(page: import('@playwright/test').Page, name: 
   // The helpers need a canvas with structure to edit: the PSC card, not the
   // default blank (which is empty until the owner builds it in place).
   await page.getByRole('button', { name: 'Start from Problem–Solution Canvas' }).click();
-  await page.getByPlaceholder('Enter canvas name...').fill(name);
-  await page.getByRole('button', { name: 'Create Canvas' }).click();
+  await page.getByPlaceholder('Enter workspace name...').fill(name);
+  await page.getByRole('button', { name: 'Create Workspace' }).click();
 
   // Creating lands the user in the canvas they asked for.
   await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);

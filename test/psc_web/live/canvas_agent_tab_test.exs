@@ -41,7 +41,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, view, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=agent")
 
@@ -89,7 +89,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, view, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=agent")
     assert render(view) =~ "Add a connection in settings"
@@ -118,7 +118,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, view, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=agent")
 
@@ -134,7 +134,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, session} = Agent.create_session(user.id, %{canvas_id: canvas.id})
 
@@ -158,7 +158,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, session} = Agent.create_session(user.id, %{canvas_id: canvas.id})
     {:ok, _} = Agent.append_user_message(session, "chat")
@@ -177,7 +177,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, first} = Agent.create_session(user.id, %{canvas_id: canvas.id})
     {:ok, _} = Agent.append_user_message(first, "first chat")
@@ -220,17 +220,17 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, session} = Agent.create_session(user.id, %{canvas_id: canvas.id})
 
     {:ok, view, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=agent")
 
     view
-    |> element(~s|button[phx-click="agent_suggest"][phx-value-prompt="Summarize this canvas"]|)
+    |> element(~s|button[phx-click="agent_suggest"][phx-value-prompt="Summarize this workspace"]|)
     |> render_click()
 
-    assert has_element?(view, "#canvas-agent-composer textarea", "Summarize this canvas")
+    assert has_element?(view, "#canvas-agent-composer textarea", "Summarize this workspace")
     assert Psc.Agent.list_messages(session) == []
   end
 
@@ -241,7 +241,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, _session} = Agent.create_session(user.id, %{canvas_id: canvas.id})
 
@@ -260,7 +260,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, _session} = Agent.create_session(user.id, %{canvas_id: canvas.id})
 
@@ -278,7 +278,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, session} = Agent.create_session(user.id, %{canvas_id: canvas.id})
     {:ok, _user_message} = Agent.append_user_message(session, "hello")
@@ -302,7 +302,7 @@ defmodule PscWeb.CanvasAgentTabTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{"name" => "Agent", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(user.id, %{"name" => "Agent", "layout_id" => layout.id})
 
     {:ok, session} = Agent.create_session(user.id, %{canvas_id: canvas.id})
     {:ok, _user_message} = Agent.append_user_message(session, "hello")

@@ -89,7 +89,7 @@ defmodule Psc.NotesTest do
 
       assert Repo.aggregate(Psc.Notes.NoteEvent, :count) == 1
 
-      {:ok, _} = Psc.Canvas.delete_unstr_canvas(canvas)
+      {:ok, _} = Psc.Canvas.delete_workspace(canvas)
 
       assert Repo.get(Psc.Notes.Note, note.id) == nil
       assert Repo.aggregate(Psc.Notes.NoteEvent, :count) == 0

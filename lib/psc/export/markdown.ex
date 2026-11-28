@@ -38,10 +38,10 @@ defmodule Psc.Export.Markdown do
   def build(scope, canvas_id, sections, now \\ DateTime.utc_now()) do
     sections = Enum.filter(@sections, &(&1 in List.wrap(sections)))
 
-    with %{} = canvas <- Canvas.get_unstr_canvas_with_author(canvas_id),
+    with %{} = canvas <- Canvas.get_workspace_with_author(canvas_id),
          true <- can_access?(scope, canvas) || :not_found,
          [_ | _] <- sections do
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
       name = present(canvas.name) || "Untitled canvas"
 
       body =
@@ -69,7 +69,7 @@ defmodule Psc.Export.Markdown do
   end
 
   defp can_access?(%{user: %{email: email}}, canvas),
-    do: Canvas.can_access_unstr_canvas?(canvas, email)
+    do: Canvas.can_access_workspace?(canvas, email)
 
   defp can_access?(_scope, _canvas), do: false
 

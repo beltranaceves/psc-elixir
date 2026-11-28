@@ -11,7 +11,7 @@ defmodule PscWeb.CanvasExportControllerTest do
 
   defp canvas_for(user) do
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "Export test",
         "cells" => InsightsFixtures.cells([{"Problem", "Slow onboarding"}])
       })

@@ -4,7 +4,7 @@ defmodule Psc.Notes do
 
   A note is a child of its canvas. This context deliberately holds **no access
   rules**: a note's access is its canvas's access, checked once by
-  `Psc.Canvas.can_access_unstr_canvas?/2` when the canvas editor mounts. There
+  `Psc.Canvas.can_access_workspace?/2` when the canvas editor mounts. There
   is no `shared_with` list to keep in sync and no share control on a note
   (ADR-027).
 

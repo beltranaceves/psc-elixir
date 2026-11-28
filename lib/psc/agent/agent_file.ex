@@ -23,7 +23,7 @@ defmodule Psc.Agent.AgentFile do
     field :position, :integer, default: 0
 
     belongs_to :template, Psc.Canvas.Layout, type: :binary_id
-    belongs_to :canvas, Psc.Canvas.UnstrCanvas, type: :binary_id
+    belongs_to :canvas, Psc.Canvas.Workspace, type: :binary_id
 
     timestamps(type: :utc_datetime_usec)
   end

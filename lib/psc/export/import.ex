@@ -42,7 +42,7 @@ defmodule Psc.Export.Import do
          {:ok, files} <- files(data),
          {:ok, versions, head_id} <- versions(data) do
       Repo.transaction(fn ->
-        with {:ok, canvas} <- Canvas.import_unstr_canvas(user_id, attrs, versions, head_id),
+        with {:ok, canvas} <- Canvas.import_workspace(user_id, attrs, versions, head_id),
              :ok <- create_notes(canvas, user_id, notes),
              {:ok, :ok} <- AgentFiles.replace(:canvas, canvas.id, files) do
           canvas

@@ -58,7 +58,7 @@ defmodule PscWeb.UserLive.SettingsAgentConnections do
           <h3 class="text-lg font-medium text-base-content">Agent connections</h3>
 
           <p class="mt-1 text-sm text-base-content/60">
-            The canvas agent answers through one of these. Each connection holds a provider
+            The workspace agent answers through one of these. Each connection holds a provider
             key and the model it should call.
           </p>
         </div>
@@ -75,7 +75,7 @@ defmodule PscWeb.UserLive.SettingsAgentConnections do
         <p class="text-sm font-medium text-base-content">No connections yet</p>
 
         <p class="mt-1 text-xs leading-relaxed text-base-content/55">
-          Add a provider key and a model to turn the canvas agent on.
+          Add a provider key and a model to turn the workspace agent on.
         </p>
 
         <UIButton.button type="button" phx-click="new_connection" class="mt-3">

@@ -14,7 +14,7 @@ defmodule Psc.Export.ImportTest do
     user = AccountsFixtures.user_fixture()
 
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "Round trip",
         "description" => "Exported and back",
         "cells" =>
@@ -35,7 +35,7 @@ defmodule Psc.Export.ImportTest do
 
   defp edit(canvas, user, key, value) do
     {:ok, _event} =
-      Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+      Canvas.apply_workspace_operation(canvas.id, user.id, %{
         "type" => "update_cell",
         "cell_key" => key,
         "field" => "content",
@@ -70,7 +70,7 @@ defmodule Psc.Export.ImportTest do
     assert copy.name == "Round trip"
     assert copy.description == "Exported and back"
     assert copy.shared_with == []
-    assert Canvas.get_unstr_canvas_content(copy.id) == Canvas.get_unstr_canvas_content(canvas.id)
+    assert Canvas.get_workspace_content(copy.id) == Canvas.get_workspace_content(canvas.id)
     assert copy.agent_config["prompt"] == "Be brief."
 
     assert [%{title: "Interview"} = copied_note] = Notes.list_notes(copy.id)
@@ -148,10 +148,10 @@ defmodule Psc.Export.ImportTest do
       |> Data.build(canvas.cells, ["canvas"])
       |> Map.put("notes", [%{"title" => "Fine"}, "not a note"])
 
-    before = length(Canvas.list_user_unstr_canvases(user.id))
+    before = length(Canvas.list_user_workspaces(user.id))
 
     assert Import.import_markdown(scope, Data.embed(data)) == {:error, :invalid}
-    assert length(Canvas.list_user_unstr_canvases(user.id)) == before
+    assert length(Canvas.list_user_workspaces(user.id)) == before
   end
 
   test "without a user there is no import", %{scope: scope, canvas: canvas} do

@@ -43,10 +43,10 @@ defmodule Psc.Agent.Tools.ListNotes do
     end
   end
 
-  defp fetch(id), do: Canvas.get_unstr_canvas(id) || {:error, @not_found}
+  defp fetch(id), do: Canvas.get_workspace(id) || {:error, @not_found}
 
   defp authorize(canvas, user) do
-    if Canvas.can_access_unstr_canvas?(canvas, user.email) do
+    if Canvas.can_access_workspace?(canvas, user.email) do
       :ok
     else
       {:error, @not_found}

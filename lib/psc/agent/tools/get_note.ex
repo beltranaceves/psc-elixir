@@ -45,14 +45,14 @@ defmodule Psc.Agent.Tools.GetNote do
   defp fetch(id), do: Notes.get_note(id) || {:error, @not_found}
 
   defp canvas_of(note) do
-    case Canvas.get_unstr_canvas(note.canvas_id) do
+    case Canvas.get_workspace(note.canvas_id) do
       nil -> {:error, @not_found}
       canvas -> {:ok, canvas}
     end
   end
 
   defp authorize(canvas, user) do
-    if Canvas.can_access_unstr_canvas?(canvas, user.email) do
+    if Canvas.can_access_workspace?(canvas, user.email) do
       :ok
     else
       {:error, @not_found}

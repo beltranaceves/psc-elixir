@@ -140,7 +140,7 @@ defmodule PscWeb.CanvasLayoutLiveTest do
                |> element("button[phx-click='instantiate'][phx-value-id='#{template.id}']")
                |> render_click()
 
-      assert Canvas.list_user_unstr_canvases(user.id)
+      assert Canvas.list_user_workspaces(user.id)
              |> Enum.any?(&(&1.id == canvas_id))
     end
   end

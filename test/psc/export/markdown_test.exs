@@ -11,7 +11,7 @@ defmodule Psc.Export.MarkdownTest do
     user = AccountsFixtures.user_fixture()
 
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "Launch Plan!",
         "description" => "Where we start",
         "cells" =>
@@ -35,7 +35,7 @@ defmodule Psc.Export.MarkdownTest do
     canvas: canvas
   } do
     {:ok, _event} =
-      Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+      Canvas.apply_workspace_operation(canvas.id, user.id, %{
         "type" => "update_cell",
         "cell_key" => "r1_c2",
         "field" => "content",
@@ -76,7 +76,7 @@ defmodule Psc.Export.MarkdownTest do
 
   test "agent chats are the exporter's own", %{user: user, scope: scope, canvas: canvas} do
     other = AccountsFixtures.user_fixture()
-    {:ok, canvas} = Canvas.share_unstr_canvas_with(canvas, other.email)
+    {:ok, canvas} = Canvas.share_workspace_with(canvas, other.email)
 
     {:ok, mine} = Agent.create_session(user.id, %{canvas_id: canvas.id})
     {:ok, _message} = Agent.append_user_message(mine, "What is missing?")

@@ -166,7 +166,7 @@ defmodule PscWeb.Admin.ApiKeyLive do
           <h1 class="text-2xl font-semibold tracking-tight text-base-content">API keys</h1>
 
           <p class="mt-1 max-w-3xl text-sm text-base-content/60">
-            Provider keys for the canvas agent. A key belongs to an account, so issuing one here
+            Provider keys for the workspace agent. A key belongs to an account, so issuing one here
             turns the Agent tab on for that person without them having to bring their own. Keys
             are write-only: only the last four characters are ever shown.
           </p>

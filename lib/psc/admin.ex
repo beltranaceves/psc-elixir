@@ -12,7 +12,7 @@ defmodule Psc.Admin do
   alias Psc.Repo
   alias Psc.Accounts.User
   alias Psc.Agent.Connection
-  alias Psc.Canvas.{Layout, UnstrCanvas, UnstrCanvasEvent}
+  alias Psc.Canvas.{Layout, Workspace, WorkspaceEvent}
   alias Psc.Notes.{Note, NoteEvent}
 
   @trend_days 14
@@ -32,9 +32,9 @@ defmodule Psc.Admin do
       templates: count(Layout),
       built_in_templates: count(from(l in Layout, where: l.built_in)),
       public_templates: count(from(l in Layout, where: l.public)),
-      canvases: count(UnstrCanvas),
+      canvases: count(Workspace),
       notes: count(Note),
-      canvas_events: count(UnstrCanvasEvent),
+      canvas_events: count(WorkspaceEvent),
       note_events: count(NoteEvent),
       agent_connections: count(Connection)
     }
@@ -50,7 +50,7 @@ defmodule Psc.Admin do
     %{
       users: daily_counts(User, days),
       templates: daily_counts(Layout, days),
-      canvases: daily_counts(UnstrCanvas, days),
+      canvases: daily_counts(Workspace, days),
       notes: daily_counts(Note, days)
     }
   end
@@ -64,7 +64,7 @@ defmodule Psc.Admin do
     %{
       canvases:
         Repo.all(
-          from(c in UnstrCanvas,
+          from(c in Workspace,
             order_by: [desc: c.updated_at, desc: c.inserted_at],
             limit: ^limit,
             preload: [:author]

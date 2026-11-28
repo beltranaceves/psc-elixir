@@ -105,13 +105,13 @@ defmodule PscWeb.Layouts do
           <nav :if={@current_scope && @current_scope.user} class="hidden items-center gap-1 md:flex">
             <.link
               navigate={~p"/canvas"}
-              aria-current={nav_current(@header_title, @header_section, "Canvases")}
+              aria-current={nav_current(@header_title, @header_section, "Workspaces")}
               class={[
                 "px-3 py-1.5 rounded-lg text-sm transition-colors",
-                nav_item_class(@header_title, @header_section, "Canvases")
+                nav_item_class(@header_title, @header_section, "Workspaces")
               ]}
             >
-              Canvases
+              Workspaces
             </.link>
             <.link
               navigate={~p"/templates"}
@@ -188,7 +188,7 @@ defmodule PscWeb.Layouts do
                     navigate={~p"/canvas"}
                     class="block rounded px-3 py-2 text-sm text-base-content/80 transition-colors hover:bg-base-content/5 hover:text-base-content md:hidden"
                   >
-                    Canvases
+                    Workspaces
                   </.link>
                   <.link
                     navigate={~p"/templates"}
@@ -339,7 +339,7 @@ defmodule PscWeb.Layouts do
           <.icon name="hero-key" class="size-5" /> API keys
         </BLayout.sidebar_item>
         <BLayout.sidebar_item current_url={@current_url} navigate={~p"/admin/canvases"}>
-          <.icon name="hero-table-cells" class="size-5" /> Canvases
+          <.icon name="hero-table-cells" class="size-5" /> Workspaces
         </BLayout.sidebar_item>
         <BLayout.sidebar_item current_url={@current_url} navigate={~p"/admin/notes"}>
           <.icon name="hero-document-text" class="size-5" /> Notes

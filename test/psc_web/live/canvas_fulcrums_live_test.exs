@@ -18,7 +18,7 @@ defmodule PscWeb.CanvasFulcrumsLiveTest do
         ]
       })
 
-    {:ok, canvas} = Canvas.create_unstr_canvas(user.id, %{"name" => "Plan", "cells" => cells})
+    {:ok, canvas} = Canvas.create_workspace(user.id, %{"name" => "Plan", "cells" => cells})
     canvas
   end
 
@@ -75,7 +75,7 @@ defmodule PscWeb.CanvasFulcrumsLiveTest do
 
       lv |> element("#canvas-fulcrum-mode-multiple") |> render_click()
       assert has_element?(other, "#fulcrum-chip-f2")
-      assert Canvas.get_unstr_canvas_content(canvas.id)["fulcrum_mode"] == "multiple"
+      assert Canvas.get_workspace_content(canvas.id)["fulcrum_mode"] == "multiple"
       assert length(Canvas.list_pivots(canvas.id)) == 1
     end
 
@@ -99,7 +99,7 @@ defmodule PscWeb.CanvasFulcrumsLiveTest do
     test "the Info tab edits the fulcrums, and saving is a versioned change",
          %{conn: conn, user: user} do
       {:ok, canvas} =
-        Canvas.create_unstr_canvas(user.id, %{"name" => "Plan", "cells" => Canvas.psc_cells()})
+        Canvas.create_workspace(user.id, %{"name" => "Plan", "cells" => Canvas.psc_cells()})
 
       {:ok, lv, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=info")
       refute has_element?(lv, "#fulcrum-picker")
@@ -116,7 +116,7 @@ defmodule PscWeb.CanvasFulcrumsLiveTest do
       lv |> element("#fulcrums-save") |> render_click()
       refute has_element?(lv, "#fulcrums-edit-dialog")
 
-      assert [%{"cells" => ["problem"]}] = Canvas.get_unstr_canvas_content(canvas.id)["fulcrums"]
+      assert [%{"cells" => ["problem"]}] = Canvas.get_workspace_content(canvas.id)["fulcrums"]
       assert [_root, %{kind: "draft"}] = Canvas.list_pivots(canvas.id)
     end
 

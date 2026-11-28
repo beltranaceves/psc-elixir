@@ -1,7 +1,7 @@
 // Turns the off-screen export render of a canvas into a PNG or SVG download.
 //
 // The LiveView renders `#canvas-export` (a read-only copy of the board at a
-// fixed width, see UnstrCanvasLive.Editor's export_board) only while an export
+// fixed width, see WorkspaceLive.Editor's export_board) only while an export
 // runs. This hook snapshots it with modern-screenshot, downloads the file and
 // tells the server it is done, which removes the render again.
 //

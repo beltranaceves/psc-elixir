@@ -51,8 +51,8 @@ defmodule Psc.Agent.CanvasAgentConfigTest do
     {:ok, _template} =
       Canvas.update_template(template, %{"agent_config" => %{"prompt" => "Changed."}})
 
-    assert Canvas.get_unstr_canvas(canvas.id).agent_config["prompt"] == "Original."
-    assert Canvas.agent_config_drift?(Canvas.get_unstr_canvas(canvas.id))
+    assert Canvas.get_workspace(canvas.id).agent_config["prompt"] == "Original."
+    assert Canvas.agent_config_drift?(Canvas.get_workspace(canvas.id))
   end
 
   test "reset copies the current template config and files back", %{user: user} do
@@ -87,7 +87,7 @@ defmodule Psc.Agent.CanvasAgentConfigTest do
 
   test "a manual save normalizes the config and replaces the files", %{user: user} do
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "Manual",
         "cells" => Canvas.blank_cells()
       })

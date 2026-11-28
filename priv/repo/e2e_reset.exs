@@ -14,7 +14,7 @@
 
 alias Psc.Accounts
 alias Psc.Canvas.Layout
-alias Psc.Canvas.UnstrCanvas
+alias Psc.Canvas.Workspace
 alias Psc.Repo
 
 import Ecto.Query
@@ -30,7 +30,7 @@ user_ids =
 if user_ids == [] do
   IO.puts("E2E reset: no seeded accounts yet, nothing to remove")
 else
-  {canvases, _} = Repo.delete_all(from(c in UnstrCanvas, where: c.author_id in ^user_ids))
+  {canvases, _} = Repo.delete_all(from(c in Workspace, where: c.author_id in ^user_ids))
   {templates, _} = Repo.delete_all(from(t in Layout, where: t.author_id in ^user_ids))
 
   IO.puts("E2E reset: removed #{canvases} canvases and #{templates} templates")

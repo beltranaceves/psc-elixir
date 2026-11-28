@@ -54,7 +54,7 @@ defmodule PscWeb.Admin.NoteLive do
       },
       canvas: %{
         module: Backpex.Fields.BelongsTo,
-        label: "Canvas",
+        label: "Workspace",
         display_field: :name,
         readonly: true
       },

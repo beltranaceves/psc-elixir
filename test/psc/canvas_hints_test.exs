@@ -4,10 +4,10 @@ defmodule Psc.CanvasHintsTest do
   alias Psc.AccountsFixtures
   alias Psc.Canvas
   alias Psc.Canvas.Structure
-  alias Psc.Canvas.UnstrCanvasCRDT
+  alias Psc.Canvas.WorkspaceCRDT
   alias Psc.CanvasFixtures
 
-  defp apply_op(cells, op), do: UnstrCanvasCRDT.apply_operation(op, cells)
+  defp apply_op(cells, op), do: WorkspaceCRDT.apply_operation(op, cells)
 
   defp table_cells do
     %{
@@ -88,13 +88,13 @@ defmodule Psc.CanvasHintsTest do
       {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
       {:ok, _seq} =
-        Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+        Canvas.apply_workspace_operation(canvas.id, user.id, %{
           "type" => "update_cell_hint",
           "cell_key" => "r1_c1",
           "hint" => "Who is affected?"
         })
 
-      assert Canvas.get_unstr_canvas_content(canvas.id)["r1_c1"]["hint"] == "Who is affected?"
+      assert Canvas.get_workspace_content(canvas.id)["r1_c1"]["hint"] == "Who is affected?"
     end
   end
 
@@ -126,7 +126,7 @@ defmodule Psc.CanvasHintsTest do
 
       template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id, layout_map: lm})
       {:ok, canvas} = Canvas.instantiate_template(template, user.id)
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
 
       assert cells["r1_c1"]["hint"] == "The cell"
       refute Map.has_key?(cells["r1_c2"], "hint")
@@ -149,7 +149,7 @@ defmodule Psc.CanvasHintsTest do
         template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id, layout_map: lm})
         {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-        assert Canvas.get_unstr_canvas_content(canvas.id)[key]["hint"] == hint
+        assert Canvas.get_workspace_content(canvas.id)[key]["hint"] == hint
       end
     end
   end

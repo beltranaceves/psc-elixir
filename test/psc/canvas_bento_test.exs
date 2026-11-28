@@ -4,7 +4,7 @@ defmodule Psc.CanvasBentoTest do
   alias Psc.AccountsFixtures
   alias Psc.Canvas
   alias Psc.Canvas.Structure
-  alias Psc.Canvas.UnstrCanvasCRDT
+  alias Psc.Canvas.WorkspaceCRDT
   alias Psc.CanvasFixtures
 
   defp bento_template do
@@ -27,7 +27,7 @@ defmodule Psc.CanvasBentoTest do
 
       {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
 
       assert Structure.mode(cells) == :bento
       assert Structure.columns(cells) == 12
@@ -60,11 +60,11 @@ defmodule Psc.CanvasBentoTest do
         "label" => "One"
       }
 
-      cells = UnstrCanvasCRDT.apply_operation(add, cells)
+      cells = WorkspaceCRDT.apply_operation(add, cells)
       assert %{"placement" => %{"x" => 0, "y" => 0, "w" => 6, "h" => 2}} = cells["one"]
 
       cells =
-        UnstrCanvasCRDT.apply_operation(
+        WorkspaceCRDT.apply_operation(
           %{"type" => "move_card", "cell_key" => "one", "x" => 6, "y" => 1},
           cells
         )
@@ -73,7 +73,7 @@ defmodule Psc.CanvasBentoTest do
       assert cells["one"]["placement"]["y"] == 1
 
       cells =
-        UnstrCanvasCRDT.apply_operation(
+        WorkspaceCRDT.apply_operation(
           %{"type" => "resize_card", "cell_key" => "one", "w" => 8, "h" => 4},
           cells
         )
@@ -84,7 +84,7 @@ defmodule Psc.CanvasBentoTest do
       assert cells["bento_columns"] == 14
 
       cells =
-        UnstrCanvasCRDT.apply_operation(
+        WorkspaceCRDT.apply_operation(
           %{"type" => "set_card_accent", "cell_key" => "one", "accent" => "rose"},
           cells
         )
@@ -101,13 +101,13 @@ defmodule Psc.CanvasBentoTest do
         ]
         |> Enum.reduce(
           %{"layout_mode" => "bento", "bento_columns" => 12},
-          &UnstrCanvasCRDT.apply_operation/2
+          &WorkspaceCRDT.apply_operation/2
         )
 
       assert replayed == cells
 
       cells =
-        UnstrCanvasCRDT.apply_operation(%{"type" => "remove_card", "cell_key" => "one"}, cells)
+        WorkspaceCRDT.apply_operation(%{"type" => "remove_card", "cell_key" => "one"}, cells)
 
       # Removing the card leaves the widened grid behind: the board is a
       # container, and a drag never shrinks it.
@@ -124,8 +124,8 @@ defmodule Psc.CanvasBentoTest do
         "label" => "Wide"
       }
 
-      first = UnstrCanvasCRDT.apply_operation(op, cells)
-      second = UnstrCanvasCRDT.apply_operation(op, cells)
+      first = WorkspaceCRDT.apply_operation(op, cells)
+      second = WorkspaceCRDT.apply_operation(op, cells)
 
       assert first == second
       assert first["wide"]["placement"] == %{"x" => 0, "y" => 0, "w" => 12, "h" => 40}
@@ -139,12 +139,12 @@ defmodule Psc.CanvasBentoTest do
         "a" => %{"content" => "kept"}
       }
 
-      assert UnstrCanvasCRDT.apply_operation(
+      assert WorkspaceCRDT.apply_operation(
                %{"type" => "remove_card", "cell_key" => "a"},
                table
              ) == table
 
-      assert UnstrCanvasCRDT.apply_operation(
+      assert WorkspaceCRDT.apply_operation(
                %{"type" => "add_card", "cell_key" => "b"},
                table
              ) == table
@@ -158,12 +158,12 @@ defmodule Psc.CanvasBentoTest do
       }
 
       cells =
-        UnstrCanvasCRDT.apply_operation(%{"type" => "set_bento_rows", "rows" => 9}, cells)
+        WorkspaceCRDT.apply_operation(%{"type" => "set_bento_rows", "rows" => 9}, cells)
 
       assert cells["bento_rows"] == 9
       assert Structure.rows(cells) == 9
 
-      low = UnstrCanvasCRDT.apply_operation(%{"type" => "set_bento_rows", "rows" => 1}, cells)
+      low = WorkspaceCRDT.apply_operation(%{"type" => "set_bento_rows", "rows" => 1}, cells)
       assert low["bento_rows"] == 2
       assert Structure.rows(low) == 2
     end
@@ -176,7 +176,7 @@ defmodule Psc.CanvasBentoTest do
       }
 
       cells =
-        UnstrCanvasCRDT.apply_operation(
+        WorkspaceCRDT.apply_operation(
           %{"type" => "set_bento_columns", "columns" => 6},
           cells
         )
@@ -193,26 +193,26 @@ defmodule Psc.CanvasBentoTest do
       {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
       {:ok, _seq} =
-        Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+        Canvas.apply_workspace_operation(canvas.id, user.id, %{
           "type" => "move_card",
           "cell_key" => "decision",
           "x" => 6,
           "y" => 3
         })
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
       assert cells["decision"]["placement"] == %{"x" => 6, "y" => 3, "w" => 6, "h" => 2}
 
       # Folding the snapshot keeps the same shape and prunes the event.
-      {:ok, _canvas} = Canvas.save_unstr_canvas_content_to_db(canvas.id, cells)
-      assert Canvas.get_unstr_canvas_content(canvas.id)["decision"]["placement"]["x"] == 6
+      {:ok, _canvas} = Canvas.save_workspace_content_to_db(canvas.id, cells)
+      assert Canvas.get_workspace_content(canvas.id)["decision"]["placement"]["x"] == 6
     end
 
     test "the canvas schema rejects a card outside the board" do
       user = AccountsFixtures.user_fixture()
 
       assert {:error, changeset} =
-               Canvas.create_unstr_canvas(user.id, %{
+               Canvas.create_workspace(user.id, %{
                  "name" => "Broken bento",
                  "cells" => %{
                    "layout_mode" => "bento",

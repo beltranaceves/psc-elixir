@@ -15,7 +15,7 @@ defmodule PscWeb.CanvasImportLiveTest do
     author = AccountsFixtures.user_fixture()
 
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(author.id, %{
+      Canvas.create_workspace(author.id, %{
         "name" => "From a file",
         "cells" => InsightsFixtures.cells([{"Problem", "Slow onboarding"}])
       })
@@ -39,7 +39,7 @@ defmodule PscWeb.CanvasImportLiveTest do
     assert {:error, {:redirect, %{to: "/canvas/" <> id}}} =
              upload(lv, "from-a-file.md", exported_markdown(["canvas"]))
 
-    canvas = Canvas.get_unstr_canvas(id)
+    canvas = Canvas.get_workspace(id)
     assert canvas.author_id == user.id
     assert canvas.name == "From a file"
   end
@@ -63,7 +63,7 @@ defmodule PscWeb.CanvasImportLiveTest do
     # In a browser picking the file also sends the form's change event, which
     # explains the refusal and clears the entry.
     assert lv |> form("#import-canvas-form") |> render_change() =~
-             "Pick a Markdown (.md) file exported from a canvas."
+             "Pick a Markdown (.md) file exported from a workspace."
 
     assert has_element?(lv, "#import-canvas-button", ~r/^\s*Import\s*$/)
   end

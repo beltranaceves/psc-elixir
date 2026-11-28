@@ -410,7 +410,7 @@ defmodule Psc.Agent.Turn do
   defp with_canvas(%{canvas_id: nil}, text), do: text
 
   defp with_canvas(%{canvas_id: canvas_id}, text) do
-    case Psc.Canvas.get_unstr_canvas(canvas_id) do
+    case Psc.Canvas.get_workspace(canvas_id) do
       nil ->
         text
 

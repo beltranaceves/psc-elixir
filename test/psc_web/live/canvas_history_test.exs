@@ -10,7 +10,7 @@ defmodule PscWeb.CanvasHistoryLiveTest do
 
   setup %{user: user} do
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{"name" => "Plan", "cells" => Canvas.psc_cells()})
+      Canvas.create_workspace(user.id, %{"name" => "Plan", "cells" => Canvas.psc_cells()})
 
     [root] = Canvas.list_pivots(canvas.id)
     %{canvas: canvas, root: root}
@@ -28,7 +28,7 @@ defmodule PscWeb.CanvasHistoryLiveTest do
       "value" => value
     }
 
-    {:ok, _seq} = Canvas.apply_unstr_canvas_operation(canvas.id, user.id, op)
+    {:ok, _seq} = Canvas.apply_workspace_operation(canvas.id, user.id, op)
     {:ok, {:created, draft}} = Canvas.start_draft(canvas.id, user.id)
     draft
   end
@@ -158,7 +158,7 @@ defmodule PscWeb.CanvasHistoryLiveTest do
   test "everyone with access can load and fork", %{canvas: c, user: user, root: root} do
     draft_with(c, user, "x")
     guest = AccountsFixtures.user_fixture()
-    {:ok, c} = Canvas.share_unstr_canvas_with(c, guest.email)
+    {:ok, c} = Canvas.share_workspace_with(c, guest.email)
 
     {:ok, lv, _html} = build_conn() |> log_in_user(guest) |> live(~p"/canvas/#{c.id}?tab=history")
 
@@ -182,7 +182,7 @@ defmodule PscWeb.CanvasHistoryLiveTest do
              |> render_submit()
 
     [fork_id | _] = String.split(path, "?")
-    assert Canvas.get_unstr_canvas(fork_id).name == "Plan (fork)"
+    assert Canvas.get_workspace(fork_id).name == "Plan (fork)"
     assert Enum.map(Canvas.list_pivots(fork_id), & &1.name) == ["Initial version", "Idea"]
   end
 

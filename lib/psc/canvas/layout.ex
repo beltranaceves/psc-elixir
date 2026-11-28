@@ -49,7 +49,7 @@ defmodule Psc.Canvas.Layout do
   defp validate_layout_map(changeset) do
     case get_field(changeset, :layout_map) do
       lm when is_map(lm) and map_size(lm) > 0 ->
-        case Psc.Canvas.Sheets.validate(lm, &Structure.validate_template/1) do
+        case Psc.Canvas.Canvases.validate(lm, &Structure.validate_template/1) do
           :ok -> changeset
           {:error, _field, message} -> add_error(changeset, :layout_map, message)
         end

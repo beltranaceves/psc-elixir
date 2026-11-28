@@ -4,7 +4,7 @@ defmodule Psc.CanvasImageTest do
   alias Psc.AccountsFixtures
   alias Psc.Canvas
   alias Psc.Canvas.Structure
-  alias Psc.Canvas.UnstrCanvasCRDT
+  alias Psc.Canvas.WorkspaceCRDT
   alias Psc.CanvasFixtures
 
   defp image(extra \\ %{}) do
@@ -58,7 +58,7 @@ defmodule Psc.CanvasImageTest do
       {template, user} = image_template()
 
       {:ok, canvas} = Canvas.instantiate_template(template, user.id)
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
 
       assert Structure.mode(cells) == :image
       assert cells["backdrop"]["url"] == Canvas.image_backdrop_url()
@@ -80,7 +80,7 @@ defmodule Psc.CanvasImageTest do
           "layout_map" => put_in(template.layout_map, ["next_step", "label"], "Changed")
         })
 
-      assert Canvas.get_unstr_canvas_content(canvas.id)["next_step"]["label"] == "Next step"
+      assert Canvas.get_workspace_content(canvas.id)["next_step"]["label"] == "Next step"
     end
   end
 
@@ -234,8 +234,8 @@ defmodule Psc.CanvasImageTest do
         }
       ]
 
-      cells = Enum.reduce(ops, start, &UnstrCanvasCRDT.apply_operation/2)
-      replayed = Enum.reduce(ops, start, &UnstrCanvasCRDT.apply_operation/2)
+      cells = Enum.reduce(ops, start, &WorkspaceCRDT.apply_operation/2)
+      replayed = Enum.reduce(ops, start, &WorkspaceCRDT.apply_operation/2)
 
       assert replayed == cells
       assert cells["cell1"]["placement"] == %{"x" => 12.5, "y" => 8, "w" => 30, "h" => 18}
@@ -250,7 +250,7 @@ defmodule Psc.CanvasImageTest do
              }
 
       removed =
-        UnstrCanvasCRDT.apply_operation(%{"type" => "remove_card", "cell_key" => "cell1"}, cells)
+        WorkspaceCRDT.apply_operation(%{"type" => "remove_card", "cell_key" => "cell1"}, cells)
 
       refute Map.has_key?(removed, "cell1")
       assert Structure.backdrop?(removed)
@@ -264,15 +264,15 @@ defmodule Psc.CanvasImageTest do
         "a" => %{"content" => "kept"}
       }
 
-      assert UnstrCanvasCRDT.apply_operation(%{"type" => "add_card", "cell_key" => "b"}, table) ==
+      assert WorkspaceCRDT.apply_operation(%{"type" => "add_card", "cell_key" => "b"}, table) ==
                table
 
-      assert UnstrCanvasCRDT.apply_operation(
+      assert WorkspaceCRDT.apply_operation(
                %{"type" => "set_backdrop", "backdrop" => %{"url" => "/x.png"}},
                table
              ) == table
 
-      assert UnstrCanvasCRDT.apply_operation(
+      assert WorkspaceCRDT.apply_operation(
                %{"type" => "set_cell_kind", "cell_key" => "a", "kind" => "text"},
                table
              ) == table
@@ -318,7 +318,7 @@ defmodule Psc.CanvasImageTest do
       user = AccountsFixtures.user_fixture()
 
       assert {:error, changeset} =
-               Canvas.create_unstr_canvas(user.id, %{
+               Canvas.create_workspace(user.id, %{
                  "name" => "Broken image board",
                  "cells" => %{
                    "layout_mode" => "image",
@@ -334,7 +334,7 @@ defmodule Psc.CanvasImageTest do
       user = AccountsFixtures.user_fixture()
 
       assert {:error, changeset} =
-               Canvas.create_unstr_canvas(user.id, %{
+               Canvas.create_workspace(user.id, %{
                  "name" => "Broken backdrop",
                  "cells" => %{
                    "layout_mode" => "image",
@@ -353,7 +353,7 @@ defmodule Psc.CanvasImageTest do
       {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
       {:ok, _seq} =
-        Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+        Canvas.apply_workspace_operation(canvas.id, user.id, %{
           "type" => "move_card",
           "cell_key" => "brief",
           "x" => 12.5,
@@ -361,18 +361,18 @@ defmodule Psc.CanvasImageTest do
         })
 
       {:ok, _seq} =
-        Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+        Canvas.apply_workspace_operation(canvas.id, user.id, %{
           "type" => "set_backdrop",
           "backdrop" => %{"url" => "/images/replacement.svg", "fit" => "cover"}
         })
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
+      cells = Canvas.get_workspace_content(canvas.id)
       assert cells["brief"]["placement"]["x"] == 12.5
       assert cells["backdrop"]["url"] == "/images/replacement.svg"
       assert cells["backdrop"]["fit"] == "cover"
 
-      {:ok, _canvas} = Canvas.save_unstr_canvas_content_to_db(canvas.id, cells)
-      reloaded = Canvas.get_unstr_canvas_content(canvas.id)
+      {:ok, _canvas} = Canvas.save_workspace_content_to_db(canvas.id, cells)
+      reloaded = Canvas.get_workspace_content(canvas.id)
       assert reloaded["brief"]["placement"]["y"] == 20
       assert reloaded["backdrop"]["url"] == "/images/replacement.svg"
     end

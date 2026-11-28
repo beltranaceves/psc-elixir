@@ -159,7 +159,7 @@ defmodule Psc.Agent.FilesTest do
     {:ok, :ok} = Files.replace(:template, template.id, [draft("docs/brief.md", "context")])
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(user.id, %{
+      Psc.Canvas.create_workspace(user.id, %{
         "name" => "Canvas",
         "cells" => Psc.Canvas.blank_cells()
       })

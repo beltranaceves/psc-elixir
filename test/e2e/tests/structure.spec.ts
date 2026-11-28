@@ -28,8 +28,8 @@ async function createPscCanvasAndOpen(page: import('@playwright/test').Page, nam
   await page.locator('.phx-connected').first().waitFor();
 
   await page.getByRole('button', { name: 'Start from Problem–Solution Canvas' }).click();
-  await page.getByPlaceholder('Enter canvas name...').fill(name);
-  await page.getByRole('button', { name: 'Create Canvas' }).click();
+  await page.getByPlaceholder('Enter workspace name...').fill(name);
+  await page.getByRole('button', { name: 'Create Workspace' }).click();
 
   await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
   await page.locator('.phx-connected').first().waitFor();
@@ -44,8 +44,8 @@ test.describe('canvas structure editing', () => {
     await page.locator('.phx-connected').first().waitFor();
 
     // Blank is the default selection.
-    await page.getByPlaceholder('Enter canvas name...').fill(name);
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(name);
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
     await page.locator('.phx-connected').first().waitFor();
     await dismissFlash(page);

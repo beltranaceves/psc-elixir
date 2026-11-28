@@ -154,7 +154,7 @@ defmodule PscWeb.BentoDesignerTest do
     assert template.layout_map["bento_rows"] == 10
 
     {:ok, canvas} = Canvas.instantiate_template(template, user.id)
-    cells = Canvas.get_unstr_canvas_content(canvas.id)
+    cells = Canvas.get_workspace_content(canvas.id)
     assert Structure.columns(cells) == 16
     assert Structure.rows(cells) == 10
   end
@@ -171,7 +171,7 @@ defmodule PscWeb.BentoDesignerTest do
     template = Canvas.list_templates(user) |> Enum.find(&(&1.name == "Bento live #{user.id}"))
     {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
-    cells = Canvas.get_unstr_canvas_content(canvas.id)
+    cells = Canvas.get_workspace_content(canvas.id)
     assert Structure.mode(cells) == :bento
     assert Enum.map(Structure.cards(cells), & &1.key) == ["card1", "card2"]
     assert cells["card1"]["placement"] == %{"x" => 0, "y" => 0, "w" => 6, "h" => 2}

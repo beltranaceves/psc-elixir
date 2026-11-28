@@ -121,8 +121,8 @@ test.describe('note collaboration', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
     await page.getByRole('button', { name: 'Start from Problem–Solution Canvas' }).click();
-    await page.getByPlaceholder('Enter canvas name...').fill(uniqueName('Note Collab'));
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(uniqueName('Note Collab'));
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
     await page.locator('.phx-connected').first().waitFor();
     await dismissFlash(page);
@@ -186,8 +186,8 @@ test.describe('note collaboration', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
     await page.getByRole('button', { name: 'Start from Scratchpad' }).click();
-    await page.getByPlaceholder('Enter canvas name...').fill(uniqueName('Scratchpad Collab'));
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(uniqueName('Scratchpad Collab'));
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
     await page.locator('.phx-connected').first().waitFor();
     await dismissFlash(page);
@@ -241,8 +241,8 @@ test.describe('note collaboration', () => {
     await page.goto('/canvas');
     await page.locator('.phx-connected').first().waitFor();
     await page.getByRole('button', { name: 'Start from Problem–Solution Canvas' }).click();
-    await page.getByPlaceholder('Enter canvas name...').fill(uniqueName('Two Tabs'));
-    await page.getByRole('button', { name: 'Create Canvas' }).click();
+    await page.getByPlaceholder('Enter workspace name...').fill(uniqueName('Two Tabs'));
+    await page.getByRole('button', { name: 'Create Workspace' }).click();
     await page.waitForURL(/\/canvas\/[0-9a-f-]{36}/);
     await page.locator('.phx-connected').first().waitFor();
     await dismissFlash(page);

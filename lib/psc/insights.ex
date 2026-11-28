@@ -24,7 +24,7 @@ defmodule Psc.Insights do
 
   @doc "The cached analysis for a canvas, or nil when it has never been run."
   def get_report(scope, canvas_id) do
-    with %{} = canvas <- Canvas.get_unstr_canvas_with_author(canvas_id),
+    with %{} = canvas <- Canvas.get_workspace_with_author(canvas_id),
          true <- authorized?(scope, canvas) do
       Repo.get_by(Report, canvas_id: canvas.id)
     else
@@ -142,7 +142,7 @@ defmodule Psc.Insights do
   """
   def overview(scope, canvas, cells, touch_map, now \\ DateTime.utc_now()) do
     if authorized?(scope, canvas) do
-      stats = Canvas.unstr_canvas_edit_stats(canvas)
+      stats = Canvas.workspace_edit_stats(canvas)
 
       {:ok,
        %{
@@ -288,7 +288,7 @@ defmodule Psc.Insights do
   end
 
   defp authorized?(%{user: %{email: email}}, canvas) do
-    Canvas.can_access_unstr_canvas?(canvas, email)
+    Canvas.can_access_workspace?(canvas, email)
   end
 
   defp authorized?(_scope, _canvas), do: false

@@ -9,7 +9,7 @@ defmodule PscWeb.Admin.CanvasLive do
 
   use Backpex.LiveResource,
     adapter_config: [
-      schema: Psc.Canvas.UnstrCanvas,
+      schema: Psc.Canvas.Workspace,
       repo: Psc.Repo,
       update_changeset: &__MODULE__.changeset/3,
       create_changeset: &__MODULE__.changeset/3
@@ -22,10 +22,10 @@ defmodule PscWeb.Admin.CanvasLive do
   import Ecto.Query
 
   @impl Backpex.LiveResource
-  def singular_name, do: "Canvas"
+  def singular_name, do: "Workspace"
 
   @impl Backpex.LiveResource
-  def plural_name, do: "Canvases"
+  def plural_name, do: "Workspaces"
 
   @impl Backpex.LiveResource
   def layout(_assigns), do: {PscWeb.Layouts, :admin}
@@ -40,7 +40,7 @@ defmodule PscWeb.Admin.CanvasLive do
     [
       canvases: %{
         module: Backpex.Metrics.Value,
-        label: "Canvases",
+        label: "Workspaces",
         select: dynamic([canvas], count(canvas.id)),
         format: &Integer.to_string/1
       }

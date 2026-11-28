@@ -8,7 +8,7 @@
 # last line so the screenshot script can find them.
 
 alias Psc.{Accounts, Agent, Canvas, Notes, Repo}
-alias Psc.Canvas.{Layout, UnstrCanvas}
+alias Psc.Canvas.{Layout, Workspace}
 import Ecto.Query
 
 owner = Accounts.get_user_by_email("e2e@example.com") || raise "run priv/repo/e2e_seeds.exs first"
@@ -20,7 +20,7 @@ demo_names = [
   "Campus map walkthrough"
 ]
 
-Repo.delete_all(from c in UnstrCanvas, where: c.name in ^demo_names)
+Repo.delete_all(from c in Workspace, where: c.name in ^demo_names)
 Repo.delete_all(from l in Layout, where: l.name == "Design Sprint Retrospective")
 
 # --- PSC canvas with a version tree --------------------------------------------
@@ -102,7 +102,7 @@ alt_values = %{
   Canvas.instantiate_template(Canvas.get_template_by_slug("psc"), owner.id, %{"name" => "scratch"})
 
 base = scratch.cells
-{:ok, _} = Canvas.delete_unstr_canvas(scratch)
+{:ok, _} = Canvas.delete_workspace(scratch)
 c1 = fill.(base, v1_values)
 c2 = fill.(c1, v2_values)
 c3 = fill.(c2, pivot_values)
@@ -150,7 +150,7 @@ versions = [
 ]
 
 {:ok, psc} =
-  Canvas.import_unstr_canvas(
+  Canvas.import_workspace(
     owner.id,
     %{
       "name" => "CampusRide — student carpooling",
@@ -162,7 +162,7 @@ versions = [
     "v3"
   )
 
-{:ok, _} = Canvas.share_unstr_canvas_with(psc, peer.email)
+{:ok, _} = Canvas.share_workspace_with(psc, peer.email)
 
 {:ok, _} =
   Notes.create_note(psc.id, owner.id, %{
@@ -230,7 +230,7 @@ bento_cells =
     "open_questions" => %{"content" => "- Insurance for student drivers?\n- How to handle cancellations?"}
   })
 
-{:ok, bento} = Canvas.update_unstr_canvas(bento, %{"cells" => bento_cells})
+{:ok, bento} = Canvas.update_workspace(bento, %{"cells" => bento_cells})
 
 # --- Image canvas ------------------------------------------------------------
 
@@ -246,7 +246,7 @@ image_cells =
     "next_step" => %{"content" => "Walk the route with campus security"}
   })
 
-{:ok, image} = Canvas.update_unstr_canvas(image, %{"cells" => image_cells})
+{:ok, image} = Canvas.update_workspace(image, %{"cells" => image_cells})
 
 # --- A user template published to the catalog ---------------------------------
 

@@ -9,7 +9,7 @@
 // and owns the URL. This hook only makes that confirmation invisible.
 //
 // Split view (desktop) shows two panes: `primary` (L) on the left, `split` (R)
-// on the right. The layout rules mirror `PscWeb.UnstrCanvasLive.Tabs.place/4`:
+// on the right. The layout rules mirror `PscWeb.WorkspaceLive.Tabs.place/4`:
 // a tab is in at most one pane, and moving a pane onto the tab the other pane
 // shows swaps them.
 //

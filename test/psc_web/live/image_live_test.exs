@@ -20,7 +20,7 @@ defmodule PscWeb.ImageLiveTest do
     canvas
   end
 
-  defp cells(canvas), do: Canvas.get_unstr_canvas_content(canvas.id)
+  defp cells(canvas), do: Canvas.get_workspace_content(canvas.id)
   defp placement(canvas, key), do: Structure.cell(cells(canvas), key)["placement"]
 
   describe "rendering" do

@@ -15,7 +15,7 @@ defmodule PscWeb.CanvasAnalysisLiveTest do
 
   defp canvas_for(user) do
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "Analysis test",
         "cells" =>
           InsightsFixtures.cells(
@@ -117,7 +117,7 @@ defmodule PscWeb.CanvasAnalysisLiveTest do
       user: user
     } do
       {:ok, canvas} =
-        Canvas.create_unstr_canvas(user.id, %{
+        Canvas.create_workspace(user.id, %{
           "name" => "Mostly empty",
           "cells" =>
             InsightsFixtures.cells(

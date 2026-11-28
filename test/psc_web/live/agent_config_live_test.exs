@@ -153,18 +153,18 @@ defmodule PscWeb.AgentConfigLiveTest do
 
     lv |> element("#canvas-agent-save") |> render_click()
 
-    saved = Canvas.get_unstr_canvas(canvas.id)
+    saved = Canvas.get_workspace(canvas.id)
     assert saved.agent_config["prompt"] == "Canvas prompt"
 
     # The template moved on. The canvas is stale until reset.
     {:ok, _template} =
       Canvas.update_template(template, %{"agent_config" => %{"prompt" => "Template v2"}})
 
-    assert Canvas.agent_config_drift?(Canvas.get_unstr_canvas(canvas.id))
+    assert Canvas.agent_config_drift?(Canvas.get_workspace(canvas.id))
 
     lv |> element("#canvas-agent-reset") |> render_click()
 
-    reset = Canvas.get_unstr_canvas(canvas.id)
+    reset = Canvas.get_workspace(canvas.id)
     assert reset.agent_config["prompt"] == "Template v2"
     refute Canvas.agent_config_drift?(reset)
   end
@@ -254,7 +254,7 @@ defmodule PscWeb.AgentConfigLiveTest do
     create_connection(user)
 
     {:ok, canvas} =
-      Canvas.create_unstr_canvas(user.id, %{
+      Canvas.create_workspace(user.id, %{
         "name" => "Roles",
         "cells" => Canvas.blank_cells(),
         "agent_config" => %{

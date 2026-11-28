@@ -64,7 +64,7 @@ defmodule PscWeb.AdminLiveTest do
 
       assert has_element?(lv, "#admin-dashboard")
       assert html =~ "Event log"
-      assert html =~ "Canvas events"
+      assert html =~ "Workspace events"
       assert html =~ "Note events"
       refute html =~ "Row budget"
       refute html =~ "10,000"
@@ -140,7 +140,7 @@ defmodule PscWeb.AdminLiveTest do
 
     test "the canvases and notes tables render", %{conn: conn} do
       {:ok, _lv, canvases_html} = live(conn, ~p"/admin/canvases")
-      assert canvases_html =~ "Canvases"
+      assert canvases_html =~ "Workspaces"
 
       {:ok, _lv, notes_html} = live(conn, ~p"/admin/notes")
       assert notes_html =~ "Notes"

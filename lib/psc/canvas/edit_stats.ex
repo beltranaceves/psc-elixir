@@ -22,8 +22,8 @@ defmodule Psc.Canvas.EditStats do
   it existed are gone, and the cells do not record who wrote what.
   """
 
-  alias Psc.Canvas.Sheets
-  alias Psc.Canvas.UnstrCanvasCRDT
+  alias Psc.Canvas.Canvases
+  alias Psc.Canvas.WorkspaceCRDT
 
   @doc "The empty statistics map."
   def empty, do: %{"cells" => %{}, "users" => %{}}
@@ -42,7 +42,7 @@ defmodule Psc.Canvas.EditStats do
     {stats, _cells} =
       Enum.reduce(events, {stats, base_cells || %{}}, fn {operation, user_id, _at},
                                                          {acc, cells} ->
-        {count(acc, cells, operation, user_id), UnstrCanvasCRDT.apply_operation(operation, cells)}
+        {count(acc, cells, operation, user_id), WorkspaceCRDT.apply_operation(operation, cells)}
       end)
 
     if events == [] or Map.has_key?(stats, "since") do
@@ -60,12 +60,12 @@ defmodule Psc.Canvas.EditStats do
          user_id
        )
        when is_binary(key) and is_binary(field) do
-    # A cell on another sheet is read from that sheet's board and counted
-    # under a sheet-scoped key (`Psc.Canvas.Sheets.scoped_key/2`).
-    sheet = operation_sheet(operation)
-    old = text(get_in(Sheets.view(cells, sheet || Sheets.main_id()), [key, field]))
+    # A cell on another canvas is read from that canvas's board and counted
+    # under a canvas-scoped key (`Psc.Canvas.Canvases.scoped_key/2`).
+    canvas = Canvases.operation_canvas(operation)
+    old = text(get_in(Canvases.view(cells, canvas || Canvases.main_id()), [key, field]))
     new = text(value)
-    key = Sheets.scoped_key(sheet, key)
+    key = Canvases.scoped_key(canvas, key)
 
     if old == new do
       stats
@@ -93,9 +93,6 @@ defmodule Psc.Canvas.EditStats do
   end
 
   defp count(stats, _cells, _operation, _user_id), do: stats
-
-  defp operation_sheet(%{"sheet" => sheet}) when is_binary(sheet), do: sheet
-  defp operation_sheet(_operation), do: nil
 
   @doc """
   The characters added and removed between two strings.

@@ -21,7 +21,7 @@ defmodule PscWeb.NoteCollaborationTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: owner.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(owner.id, %{"name" => "Collab", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(owner.id, %{"name" => "Collab", "layout_id" => layout.id})
 
     note = NotesFixtures.note_fixture(%{user: owner, canvas: canvas, title: "Shared note"})
     other = AccountsFixtures.user_fixture()
@@ -53,7 +53,7 @@ defmodule PscWeb.NoteCollaborationTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: owner.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(owner.id, %{
+      Psc.Canvas.create_workspace(owner.id, %{
         "name" => "Scratch",
         "layout_id" => layout.id,
         "notes_mode" => "single"
@@ -81,7 +81,7 @@ defmodule PscWeb.NoteCollaborationTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: owner.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(owner.id, %{"name" => "Diag", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(owner.id, %{"name" => "Diag", "layout_id" => layout.id})
 
     note = NotesFixtures.note_fixture(%{user: owner, canvas: canvas, title: "Diag note"})
     other = AccountsFixtures.user_fixture()
@@ -102,7 +102,7 @@ defmodule PscWeb.NoteCollaborationTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: owner.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(owner.id, %{"name" => "Solo", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(owner.id, %{"name" => "Solo", "layout_id" => layout.id})
 
     note = NotesFixtures.note_fixture(%{user: owner, canvas: canvas, title: "Mine"})
 
@@ -120,7 +120,7 @@ defmodule PscWeb.NoteCollaborationTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: owner.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(owner.id, %{"name" => "Two tabs", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(owner.id, %{"name" => "Two tabs", "layout_id" => layout.id})
 
     note = NotesFixtures.note_fixture(%{user: owner, canvas: canvas, title: "Mine"})
     owner_id = owner.id
@@ -148,11 +148,11 @@ defmodule PscWeb.NoteCollaborationTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: owner.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(owner.id, %{"name" => "Together", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(owner.id, %{"name" => "Together", "layout_id" => layout.id})
 
     note = NotesFixtures.note_fixture(%{user: owner, canvas: canvas, title: "Shared"})
     other = AccountsFixtures.user_fixture()
-    {:ok, _canvas} = Psc.Canvas.share_unstr_canvas_with(canvas, other.email)
+    {:ok, _canvas} = Psc.Canvas.share_workspace_with(canvas, other.email)
 
     {:ok, view, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=notes&note=#{note.id}")
     refute render(view) =~ "is editing"
@@ -173,7 +173,7 @@ defmodule PscWeb.NoteCollaborationTest do
     layout = CanvasFixtures.canvas_layout_fixture(%{author_id: owner.id})
 
     {:ok, canvas} =
-      Psc.Canvas.create_unstr_canvas(owner.id, %{"name" => "Filled", "layout_id" => layout.id})
+      Psc.Canvas.create_workspace(owner.id, %{"name" => "Filled", "layout_id" => layout.id})
 
     note =
       NotesFixtures.note_fixture(%{

@@ -20,7 +20,7 @@ defmodule PscWeb.BentoLiveTest do
     canvas
   end
 
-  defp cells(canvas), do: Canvas.get_unstr_canvas_content(canvas.id)
+  defp cells(canvas), do: Canvas.get_workspace_content(canvas.id)
   defp placement(canvas, key), do: Structure.cell(cells(canvas), key)["placement"]
 
   describe "rendering" do
@@ -262,10 +262,10 @@ defmodule PscWeb.BentoLiveTest do
 
       # And the half survives the snapshot round trip.
       cells = cells(canvas)
-      {:ok, _canvas} = Psc.Canvas.save_unstr_canvas_content_to_db(canvas.id, cells)
+      {:ok, _canvas} = Psc.Canvas.save_workspace_content_to_db(canvas.id, cells)
 
       assert %{"x" => 6.5, "y" => 3.5} =
-               Psc.Canvas.get_unstr_canvas_content(canvas.id)["decision"]["placement"]
+               Psc.Canvas.get_workspace_content(canvas.id)["decision"]["placement"]
     end
 
     test "a malformed position leaves the card where it was", %{conn: conn, user: user} do

@@ -69,12 +69,13 @@ defmodule Psc.Canvas.Structure do
   # Table metadata is present on both a canvas and a template. `notes_mode`
   # and `notes` only exist on a template's layout map, and a bento or image
   # template is flat, so they sit beside the cells there.
-  # `$name` and `$description` are the canvas header, stored in the cells map
+  # `$name` and `$description` are the workspace header, stored in the cells map
   # by the CRDT. They are not cells, and a table template never writes them.
   # The fulcrum keys (`Psc.Canvas.Fulcrums`) sit beside the cells in every mode.
-  # `$sheets` holds a canvas's or template's further boards (`Psc.Canvas.Sheets`).
+  # `$canvases` holds a workspace's or template's further canvases
+  # (`Psc.Canvas.Canvases`); `$sheets` is its name in maps written before ADR-045.
   @table_metadata ["rows", "columns", "layout", "$name", "$description"] ++
-                    ["fulcrums", "fulcrum_mode", "$active_fulcrums", "$sheets"]
+                    ["fulcrums", "fulcrum_mode", "$active_fulcrums", "$canvases", "$sheets"]
 
   @bento_metadata @table_metadata ++
                     ["layout_mode", "bento_columns", "bento_rows", "cells", "notes_mode", "notes"]

@@ -156,11 +156,11 @@ defmodule PscWeb.CanvasLayoutLive.Index do
           {:ok, canvas} ->
             {:noreply,
              socket
-             |> put_flash(:success, "Canvas created from template")
+             |> put_flash(:success, "Workspace created from template")
              |> redirect(to: ~p"/canvas/#{canvas.id}")}
 
           {:error, _changeset} ->
-            {:noreply, put_flash(socket, :error, "Failed to create canvas from template")}
+            {:noreply, put_flash(socket, :error, "Failed to create workspace from template")}
         end
 
       _ ->
@@ -209,7 +209,7 @@ defmodule PscWeb.CanvasLayoutLive.Index do
               >
                 <p class="text-base-content/60">No templates yet.</p>
                 <p class="mt-1 text-sm text-base-content/45">
-                  A template defines the structure and cells a canvas starts from.
+                  A template defines the structure and cells a workspace starts from.
                 </p>
               </div>
             <% end %>
@@ -290,7 +290,7 @@ defmodule PscWeb.CanvasLayoutLive.Index do
 
     [
       ~s("#{template.name}" will be removed from your templates.),
-      "Canvases created from it keep working."
+      "Workspaces created from it keep working."
       | extras
     ]
     |> Enum.join(" ")
@@ -341,7 +341,7 @@ defmodule PscWeb.CanvasLayoutLive.Index do
           <UIDialog.dialog_title>New template</UIDialog.dialog_title>
 
           <UIDialog.dialog_description>
-            Pick the structure a canvas from this template will use. You name it and
+            Pick the structure a workspace from this template will use. You name it and
             fill in its cells next.
           </UIDialog.dialog_description>
         </UIDialog.dialog_header>

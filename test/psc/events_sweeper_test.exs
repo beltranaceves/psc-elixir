@@ -14,16 +14,16 @@ defmodule Psc.EventsSweeperTest do
     test "prunes folded rows from every event table" do
       user = Psc.AccountsFixtures.user_fixture()
 
-      {:ok, canvas} = Canvas.create_unstr_canvas(user.id, %{"name" => "Sweep canvas"})
+      {:ok, canvas} = Canvas.create_workspace(user.id, %{"name" => "Sweep canvas"})
 
       {:ok, 1} =
-        Canvas.apply_unstr_canvas_operation(canvas.id, user.id, %{
+        Canvas.apply_workspace_operation(canvas.id, user.id, %{
           "type" => "update_name",
           "value" => "Renamed"
         })
 
-      cells = Canvas.get_unstr_canvas_content(canvas.id)
-      {:ok, _} = Canvas.save_unstr_canvas_content_to_db(canvas.id, cells)
+      cells = Canvas.get_workspace_content(canvas.id)
+      {:ok, _} = Canvas.save_workspace_content_to_db(canvas.id, cells)
 
       note = NotesFixtures.note_fixture(%{user: user})
 
@@ -43,11 +43,11 @@ defmodule Psc.EventsSweeperTest do
 
       assert {1, 1} = EventsSweeper.sweep()
 
-      assert Repo.aggregate(from(e in Canvas.UnstrCanvasEvent), :count) == 0
+      assert Repo.aggregate(from(e in Canvas.WorkspaceEvent), :count) == 0
       assert Repo.aggregate(from(e in Notes.NoteEvent), :count) == 0
 
       # Folded state is still loadable after the sweep
-      assert Canvas.get_unstr_canvas_content(canvas.id)["$name"] == "Renamed"
+      assert Canvas.get_workspace_content(canvas.id)["$name"] == "Renamed"
       assert Notes.get_note_content(note.id) == "ab"
     end
 
@@ -96,9 +96,9 @@ defmodule Psc.EventsSweeperTest do
   # Events that escaped pruning (written before pruning shipped, or left by an
   # abandoned session) are re-created here with a seq the marker already covers.
   defp insert_legacy_canvas_event(canvas, user, seq) do
-    %Canvas.UnstrCanvasEvent{}
-    |> Canvas.UnstrCanvasEvent.changeset(%{
-      unstr_canvas_id: canvas.id,
+    %Canvas.WorkspaceEvent{}
+    |> Canvas.WorkspaceEvent.changeset(%{
+      workspace_id: canvas.id,
       user_id: user.id,
       seq: seq,
       operation: %{"type" => "update_name", "value" => "Renamed"}
