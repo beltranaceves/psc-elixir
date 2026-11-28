@@ -59,7 +59,9 @@ import "./ui/components/toast-flash.js";
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
-  params: backpexParams({_csrf_token: csrfToken}),
+  // `embedded` tells a page it is framed by the side-by-side view, so it keeps
+  // its compact chrome after a live navigation or a reconnect.
+  params: backpexParams({_csrf_token: csrfToken, embedded: window.self !== window.top}),
   hooks: {...colocatedHooks, CellHook, MarkdownField, CellFocus, CanvasExport, CanvasTabs, DismissPicker, CanvasAgent, DetailsState, ModelSuggestions, ProviderSelect, BentoBoard, ImageBoard, MarkdownEditorHook, SaladUI: SaladUI.SaladUIHook, ...BackpexHooks},
 })
 

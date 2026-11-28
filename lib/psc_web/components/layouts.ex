@@ -63,6 +63,11 @@ defmodule PscWeb.Layouts do
     doc:
       "nav item to highlight when it differs from the header title (e.g. \"Designer\" inside the Templates section)"
 
+  attr :embedded, :boolean,
+    default: false,
+    doc:
+      "renders the page inside another page (the side-by-side view): the header keeps the page's own navigation and actions but drops the brand, the title and the site navigation"
+
   slot :inner_block, required: true
 
   def app(assigns) do
@@ -72,8 +77,18 @@ defmodule PscWeb.Layouts do
       @fill_height && "h-dvh overflow-hidden",
       !@fill_height && "min-h-dvh"
     ]}>
-      <header class="h-14 shrink-0 border-b border-base-content/10 bg-base-200/60 px-4 sm:px-6 lg:px-8 flex items-center gap-3 sm:gap-6">
-        <.link navigate={~p"/"} class="flex shrink-0 items-center gap-2 text-base-content">
+      <%!-- Embedded below `lg`, the page's navigation moves out of the
+      header (the canvas tabs become a bottom bar), so the header would be an
+      empty strip. --%>
+      <header class={[
+        "h-14 shrink-0 border-b border-base-content/10 bg-base-200/60 px-4 sm:px-6 lg:px-8 items-center gap-3 sm:gap-6",
+        (@embedded && "hidden lg:flex") || "flex"
+      ]}>
+        <.link
+          :if={!@embedded}
+          navigate={~p"/"}
+          class="flex shrink-0 items-center gap-2 text-base-content"
+        >
           <span class="flex size-7 items-center justify-center rounded-md bg-primary text-primary-content text-sm font-bold">
             P
           </span>
@@ -81,7 +96,7 @@ defmodule PscWeb.Layouts do
         </.link>
 
         <h1
-          :if={@header_title}
+          :if={@header_title && !@embedded}
           id="header-page-title"
           class="min-w-0 flex-1 truncate text-base font-semibold tracking-tight text-base-content sm:text-lg md:flex-none"
         >
@@ -100,7 +115,7 @@ defmodule PscWeb.Layouts do
           {render_slot(@header_actions)}
         </div>
 
-        <div class="ml-auto flex items-center gap-3 sm:gap-4">
+        <div :if={!@embedded} class="ml-auto flex items-center gap-3 sm:gap-4">
           <%!-- Private sections: only advertised to signed-in users. --%>
           <nav :if={@current_scope && @current_scope.user} class="hidden items-center gap-1 md:flex">
             <.link

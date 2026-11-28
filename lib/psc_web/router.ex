@@ -61,6 +61,8 @@ defmodule PscWeb.Router do
       on_mount: [{PscWeb.UserAuth, :require_authenticated}] do
       live "/canvas", UnstrCanvasLive.Index, :index
       live "/canvas/:id", UnstrCanvasLive.Editor, :edit
+      live "/canvas/:id/beside", UnstrCanvasLive.Split, :pick
+      live "/canvas/:id/beside/:other_id", UnstrCanvasLive.Split, :show
       live "/templates", CanvasLayoutLive.Index, :index
       live "/templates/new", CanvasLayoutLive.Editor, :new
       live "/templates/:id", CanvasLayoutLive.Editor, :edit
