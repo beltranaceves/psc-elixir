@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "psc-dev",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "mix.bat phx.server"],
+      "port": 4000
+    },
+    {
+      "name": "psc-e2e",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set MIX_ENV=dev&& set PSC_DB_NAME=psc_e2e&& set PSC_PORT=4001&& mix.bat phx.server"],
+      "port": 4001
+    }
+  ]
+}
