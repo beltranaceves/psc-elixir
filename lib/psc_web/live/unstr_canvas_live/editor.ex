@@ -37,7 +37,7 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
   @periodic_save_interval 10000
 
   @impl true
-  def mount(%{"id" => id} = params, _session, socket) do
+  def mount(%{"id" => id}, _session, socket) do
     canvas = Canvas.get_unstr_canvas_with_author(id)
     user_email = socket.assigns.current_scope.user.email
 
@@ -67,7 +67,6 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
         |> assign(:save_state, :saved)
         |> assign(:save_stats, Editor.Operations.initial_save_stats())
         |> assign(:share_open, false)
-        |> assign(:embedded, embedded?(params, socket))
         |> assign(:active_tab, "editor")
         |> assign(:split_tab, nil)
         |> assign(:focus_pane, "primary")
@@ -95,14 +94,6 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
        |> put_flash(:error, "Canvas not found")
        |> redirect(to: ~p"/canvas")}
     end
-  end
-
-  # Framed by the side-by-side view (`PscWeb.UnstrCanvasLive.Split`). The frame's
-  # first URL carries `embed=1`; later live navigations and reconnects drop it,
-  # so the client also reports whether it is framed.
-  defp embedded?(params, socket) do
-    params["embed"] == "1" or
-      (connected?(socket) and get_connect_params(socket)["embedded"] == true)
   end
 
   defp subscribe_to_canvas(socket, canvas_id) do
@@ -492,7 +483,6 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
       flash={@flash}
       current_scope={@current_scope}
       header_title="Canvas Editor"
-      embedded={@embedded}
       fill_height
       main_class={
         # A freeform board (bento or image) grows with its content on a desktop,
@@ -532,16 +522,6 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
           can_share?={@canvas.author_id == @user_id}
           cells={@cells}
         />
-        <.link
-          :if={!@embedded}
-          id="split-view-button"
-          navigate={~p"/canvas/#{@canvas_id}/beside"}
-          class="hidden size-8 items-center justify-center rounded-lg border border-base-content/10 text-base-content/70 transition-colors hover:bg-base-content/5 hover:text-base-content lg:inline-flex"
-          title="Open another canvas beside this one"
-          aria-label="Side by side"
-        >
-          <.icon name="hero-view-columns" class="size-4" />
-        </.link>
       </:header_actions>
 
       <div
