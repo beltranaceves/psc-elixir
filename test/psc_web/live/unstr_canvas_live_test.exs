@@ -439,6 +439,72 @@ defmodule PscWeb.UnstrCanvasLiveTest do
       assert has_element?(lv, "#canvas-panel-info:not(.hidden)")
     end
 
+    test "split view shows two tabs side by side", %{conn: conn, user: user} do
+      template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
+      {:ok, canvas} = Canvas.instantiate_template(template, user.id)
+
+      {:ok, lv, _html} = live(conn, ~p"/canvas/#{canvas.id}")
+      refute has_element?(lv, "#canvas-tabpanel[data-split='true']")
+      assert has_element?(lv, "#canvas-tabs[data-split='false']")
+
+      # The switch sits in the canvas row, next to Pivot and Export.
+      assert has_element?(lv, "#canvas-header #canvas-split-toggle[aria-checked='false']")
+
+      # Turning it on opens the agent beside the editor.
+      lv |> element("#canvas-split-toggle") |> render_click()
+      assert_patch(lv, ~p"/canvas/#{canvas.id}?tab=editor&split=agent")
+      assert has_element?(lv, "#canvas-split-toggle[aria-checked='true']")
+      assert has_element?(lv, "#canvas-tabpanel[data-split='true']")
+      assert has_element?(lv, "#canvas-panel-editor[data-pane='primary']:not(.hidden)")
+      assert has_element?(lv, "#canvas-panel-agent[data-pane='split']:not(.hidden)")
+      assert has_element?(lv, "#canvas-panel-notes.hidden")
+      assert has_element?(lv, "#canvas-split-divider[role='separator']")
+      assert has_element?(lv, "#canvas-tab-editor[data-pane-badge='L']")
+      assert has_element?(lv, "#canvas-tab-agent[data-pane-badge='R']")
+
+      # The header strip carries one thumb per pane; the client slides them.
+      assert has_element?(lv, "#canvas-tabs[data-split='true']")
+      assert has_element?(lv, "#canvas-tab-thumb-primary", "L")
+      assert has_element?(lv, "#canvas-tab-thumb-split", "R")
+
+      # Dragging a pane's thumb onto a tab shows that tab in the pane.
+      render_hook(lv, "select_tab", %{"tab" => "notes", "pane" => "split"})
+      assert_patch(lv, ~p"/canvas/#{canvas.id}?tab=editor&split=notes")
+      assert has_element?(lv, "#canvas-panel-notes[data-pane='split']:not(.hidden)")
+      assert has_element?(lv, "#canvas-panel-agent.hidden")
+      assert has_element?(lv, "#canvas-notes")
+
+      # A thumb dropped on the other pane's tab swaps the two.
+      render_hook(lv, "select_tab", %{"tab" => "notes", "pane" => "primary"})
+      assert_patch(lv, ~p"/canvas/#{canvas.id}?tab=notes&split=editor")
+      assert has_element?(lv, "#canvas-panel-notes[data-pane='primary']")
+      assert has_element?(lv, "#canvas-panel-editor[data-pane='split']")
+
+      # The header strip targets the focused pane.
+      render_hook(lv, "focus_pane", %{"pane" => "split"})
+      lv |> element("#canvas-tab-history") |> render_click()
+      assert_patch(lv, ~p"/canvas/#{canvas.id}?tab=notes&split=history")
+      assert has_element?(lv, "#canvas-tab-history[aria-selected='true']")
+
+      # The switch stays in the canvas row whichever tabs are open.
+      assert has_element?(lv, "#canvas-header #canvas-split-toggle[aria-checked='true']")
+
+      # Turning it off keeps the left pane.
+      lv |> element("#canvas-split-toggle") |> render_click()
+      assert_patch(lv, ~p"/canvas/#{canvas.id}?tab=notes")
+      refute has_element?(lv, "#canvas-tabpanel[data-split='true']")
+      assert has_element?(lv, "#canvas-panel-notes:not(.hidden)")
+      assert has_element?(lv, "#canvas-panel-history.hidden")
+
+      # The layout is deep-linkable; a split naming the same tab is ignored.
+      {:ok, lv, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=info&split=history")
+      assert has_element?(lv, "#canvas-panel-info[data-pane='primary']:not(.hidden)")
+      assert has_element?(lv, "#canvas-panel-history[data-pane='split']:not(.hidden)")
+
+      {:ok, lv, _html} = live(conn, ~p"/canvas/#{canvas.id}?tab=info&split=info")
+      refute has_element?(lv, "#canvas-tabpanel[data-split='true']")
+    end
+
     test "titles the header Canvas Editor and leaves the Canvases nav item unhighlighted", %{
       conn: conn,
       user: user
@@ -500,24 +566,25 @@ defmodule PscWeb.UnstrCanvasLiveTest do
       refute html =~ ~s(name="values[semantics]")
     end
 
-    test "puts the title in the layout toolbar and the details in the Info view", %{
-      conn: conn,
-      user: user
-    } do
+    test "puts the title and canvas actions in the canvas row and the details in the Info view",
+         %{
+           conn: conn,
+           user: user
+         } do
       template = CanvasFixtures.canvas_layout_fixture(%{author_id: user.id})
       {:ok, canvas} = Canvas.instantiate_template(template, user.id)
 
       {:ok, lv, _html} = live(conn, ~p"/canvas/#{canvas.id}")
 
-      # The title is renamed where it is read: in the grid's toolbar. The
-      # presence, save state and Share share that row on the editor tab, so
-      # the header row above the panels is empty there.
-      assert has_element?(lv, "#canvas-grid #canvas-name-form")
+      # The title, presence, save state and canvas actions share one row
+      # above the panels on every tab, so they never move with the view.
+      assert has_element?(lv, "#canvas-header #canvas-name-form")
+      assert has_element?(lv, "#canvas-header #active-users-tooltip")
+      assert has_element?(lv, "#canvas-header #share-canvas-button")
+      refute has_element?(lv, "#canvas-tabpanel #canvas-name-form")
+      refute has_element?(lv, "#canvas-tabpanel #share-canvas-button")
       # The description is not part of the editing surface.
       refute has_element?(lv, "#canvas-panel-editor #canvas-description-form")
-      assert has_element?(lv, "#canvas-grid #active-users-tooltip")
-      assert has_element?(lv, "#canvas-grid #share-canvas-button")
-      refute has_element?(lv, "#canvas-header #active-users-tooltip")
 
       # The standalone "Canvas Structure" block is gone; the grid is the content.
       refute has_element?(lv, "#canvas-structure-tooltip")
@@ -533,8 +600,8 @@ defmodule PscWeb.UnstrCanvasLiveTest do
       lv |> element("#canvas-tab-info") |> render_click()
       assert has_element?(lv, "#canvas-panel-info #canvas-info-name-form")
       assert has_element?(lv, "#canvas-panel-info #canvas-description-form")
-      # With the editor toolbar hidden, the status cluster returns to the
-      # header row, so it stays available on every tab.
+      # The canvas row stays as it was.
+      assert has_element?(lv, "#canvas-header #canvas-name-form")
       assert has_element?(lv, "#canvas-header #active-users-tooltip")
       assert has_element?(lv, "#canvas-header #share-canvas-button")
     end
@@ -558,7 +625,7 @@ defmodule PscWeb.UnstrCanvasLiveTest do
 
       # Both write through the same CRDT operations as the toolbar title, so
       # the editor sees them without leaving the Info view.
-      assert has_element?(lv, "#canvas-grid #canvas-name-form input[value='Renamed from info']")
+      assert has_element?(lv, "#canvas-header #canvas-name-form input[value='Renamed from info']")
       assert has_element?(lv, "#canvas-description-form textarea", "Described from info")
     end
 
