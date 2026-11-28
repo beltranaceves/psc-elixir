@@ -19,7 +19,7 @@ flowchart TD
     end
 
     subgraph PRIV["require_authenticated_user — live_session :require_authenticated_user"]
-        R7["/canvas · /canvas/:id"] --> V5["UnstrCanvasLive.Index · Editor<br/>(canvas editor)"]
+        R7["/canvas · /canvas/:id"] --> V5["WorkspaceLive.Index · Editor<br/>(canvas editor)"]
         R7b["/canvases · /canvases/:id<br/>(redirects to /canvas)"] --> C2["RedirectController"]
         R8["/templates · /templates/new · /templates/:id"] --> V6["CanvasLayoutLive.Index · Editor<br/>(template designer)"]
         R9["/catalog"] --> V7["CatalogLive.Index<br/>(catalog)"]
@@ -38,7 +38,7 @@ flowchart TD
         R12["/dev/mailbox"] --> V10["Swoosh MailboxPreview"]
     end
 
-    V5 --> CA2["Psc.Canvas (UnstrCanvas + cells)"]
+    V5 --> CA2["Psc.Canvas (Workspace + cells)"]
     V5 --> NO2["Psc.Notes"]
     V6 --> CA2
     V7 --> CA2

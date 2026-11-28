@@ -8,7 +8,7 @@ canvas, and disappears with it.
 
 > **Terminology.** A **canvas** is one configurable workspace; a **template** is the
 > reusable structure a canvas is created from; a **note** is a piece of shared
-> Markdown inside a canvas. The surfaces are `PscWeb.UnstrCanvasLive` (the canvas
+> Markdown inside a canvas. The surfaces are `PscWeb.WorkspaceLive` (the canvas
 > editor, which hosts the Notes view), `PscWeb.NotesLive` (the note editor) and
 > `Psc.Documents` (the standalone documents feature, parked — see
 > [ADR-018](../design-decisions.md#adr-018--documents-is-parked-as-a-standalone-feature)).
@@ -59,11 +59,11 @@ Unique index on `(note_id, seq)` — the same guarantee `document_events` has.
 ### Ecto relationships
 
 ```elixir
-# Psc.Canvas.UnstrCanvas
+# Psc.Canvas.Workspace
 has_many :notes, Psc.Notes.Note, foreign_key: :canvas_id, on_delete: :delete_all
 
 # Psc.Notes.Note
-belongs_to :canvas, Psc.Canvas.UnstrCanvas
+belongs_to :canvas, Psc.Canvas.Workspace
 belongs_to :created_by, Psc.Accounts.User
 has_many :events, Psc.Notes.NoteEvent, foreign_key: :note_id, on_delete: :delete_all
 
@@ -82,7 +82,7 @@ The canvas is the only permission boundary. A note has no access rules of its ow
 
 | Action | Who can do it | Rule |
 |---|---|---|
-| See the Notes view | Anyone with canvas access | `Canvas.can_access_unstr_canvas?/2`, checked **once**, when the canvas editor mounts. |
+| See the Notes view | Anyone with canvas access | `Canvas.can_access_workspace?/2`, checked **once**, when the canvas editor mounts. |
 | Read a note | Anyone with canvas access | Same check. There is no per-note check anywhere. |
 | Create a note | Anyone with canvas access | Same as editing a cell. |
 | Edit a note's content | Anyone with canvas access | Same as editing a cell. |

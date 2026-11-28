@@ -4,7 +4,7 @@
 
 The template designer lets users define **reusable templates** and share them across users. A template captures the full structure of a canvas: grid dimensions and per-cell metadata (label, content fields). Templates are the instantiation source for canvases — when a user creates a canvas from a template, the template's structure is copied into the canvas's `cells` map.
 
-> **Terminology.** A **canvas** is one configurable workspace; a **template** is the reusable structure a canvas is created from. In code these are the `unstr_canvases` and `canvas_layouts` tables (`Psc.Canvas.UnstrCanvas`, `Psc.Canvas.Layout`), the surfaces are `PscWeb.CanvasLayoutLive` (this template designer) and `PscWeb.UnstrCanvasLive` (the canvas editor), and the routes are `/templates` and `/canvas`.
+> **Terminology.** A **canvas** is one configurable workspace; a **template** is the reusable structure a canvas is created from. In code these are the `unstr_canvases` and `canvas_layouts` tables (`Psc.Canvas.Workspace`, `Psc.Canvas.Layout`), the surfaces are `PscWeb.CanvasLayoutLive` (this template designer) and `PscWeb.WorkspaceLive` (the canvas editor), and the routes are `/templates` and `/canvas`.
 
 ### Design principle
 
@@ -223,9 +223,9 @@ can_access_template?(template, user_email) :: boolean
 ### Instantiation
 
 ```elixir
-instantiate_template(template, user_id) :: {:ok, UnstrCanvas} | {:error, Changeset}
+instantiate_template(template, user_id) :: {:ok, Workspace} | {:error, Changeset}
 # 1. Deep-copies template.layout_map into a new cells map.
-# 2. Creates an UnstrCanvas with author_id=user_id, name=template.name (or "Untitled"),
+# 2. Creates an Workspace with author_id=user_id, name=template.name (or "Untitled"),
 #    cells=copied_map, snapshot_seq=0.
 # 3. Returns the created canvas.
 ```

@@ -528,7 +528,7 @@ exemplar and adapt it. These are the files the project already treats as idiomat
 | Pure domain logic / algorithms | `lib/psc/text.ex` |
 | List LiveView (index) | `lib/psc_web/live/canvas_layout_live/index.ex` |
 | Editor LiveView (events, forms) | `lib/psc_web/live/canvas_layout_live/editor.ex` |
-| LiveView with CRDT + presence + timers | `lib/psc_web/live/unstr_canvas_live/editor.ex` |
+| LiveView with CRDT + presence + timers | `lib/psc_web/live/workspace_live/editor.ex` |
 | Context test | `test/psc/notes_test.exs` |
 | Pure-function test | `test/psc_web/markdown_test.exs` |
 | LiveView test | `test/psc_web/live/canvas_notes_live_test.exs` |

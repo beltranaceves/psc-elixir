@@ -8,13 +8,14 @@ operation logs used to rebuild state.
 
 | Domain | Table | Schema | Surface |
 |---|---|---|---|
-| Canvas (configurable workspace) | `unstr_canvases` | `Psc.Canvas.UnstrCanvas` | `/canvas`, `PscWeb.UnstrCanvasLive` |
+| Workspace (what you open, share and version) | `unstr_canvases` | `Psc.Canvas.Workspace` | `/canvas`, `PscWeb.WorkspaceLive` |
+| Canvas (a board of a workspace) | inside `unstr_canvases.cells` | `Psc.Canvas.Canvases` | the canvas bar |
 | Template (reusable structure) | `canvas_layouts` | `Psc.Canvas.Layout` | `/templates`, `PscWeb.CanvasLayoutLive` |
-| Note (collaborative Markdown in a canvas) | `notes` | `Psc.Notes.Note` | `/canvas/:id?tab=notes`, `PscWeb.UnstrCanvasLive` |
+| Note (collaborative Markdown in a workspace) | `notes` | `Psc.Notes.Note` | `/canvas/:id?tab=notes`, `PscWeb.WorkspaceLive` |
 | Problem–Solution Canvas (fixed 12 cells) | `canvases` | `Psc.Canvas.Canvas` | `/psc-canvas`, `PscWeb.CanvasLive` |
 
 The `unstr_` prefix and the `canvas_layouts` name are historical; the vocabulary above
-is what docs and the UI use.
+is what docs, the UI and module names use (ADR-045).
 
 ```mermaid
 erDiagram
@@ -141,6 +142,10 @@ Notes on the two canvas representations:
   above, `"bento"` is flat cards with a `placement` in grid units and `bento_columns`,
   and `"image"` is flat cells with a `placement` in percent of a `backdrop` picture.
   See [spec/bento.md](spec/bento.md) and [spec/image-canvas.md](spec/image-canvas.md).
+- A structure map is the **first canvas** of its workspace or template; further canvases
+  (each a board in any mode) live under the reserved `$canvases` key (`$sheets` in maps
+  written before the rename), with their order and names. See
+  [spec/canvases.md](spec/canvases.md) (ADR-045).
 - `canvas_layouts.layout_map` is the template definition (`rows`, `columns`,
   `layout`, `cells`) validated for grid completeness and unique field keys per
   cell. A bento or image template is flat instead, with the same mode key.

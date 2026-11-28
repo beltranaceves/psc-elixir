@@ -44,7 +44,7 @@ per canvas, no rows per edit. It replays every operation on a copy of the old
 snapshot so each `update_cell` is compared with the value it replaced; the
 characters counted are the edited span (common prefix and suffix excluded). An
 edit that leaves the value unchanged is not counted.
-`Psc.Canvas.unstr_canvas_edit_stats/1` adds the unsaved tail on the fly.
+`Psc.Canvas.workspace_edit_stats/1` adds the unsaved tail on the fly.
 
 Counts start with the first save after the column was added. Earlier events
 were already pruned, and neither the cells nor the pivots record who wrote what.

@@ -15,7 +15,7 @@ sequenceDiagram
     autonumber
     actor U as User (browser)
     participant H as "MarkdownEditorHook (JS)"
-    participant LW as "UnstrCanvasLive.Editor"
+    participant LW as "WorkspaceLive.Editor"
     participant N as "Psc.Notes"
     participant S as "Psc.TextStore"
     participant DB as "PostgreSQL"

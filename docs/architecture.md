@@ -23,7 +23,7 @@ flowchart LR
         EP["PscWeb.Endpoint<br/>Bandit, port 4000 / PSC_PORT"]
         RT["PscWeb.Router<br/>pipeline :browser / :api<br/>live_session :require_authenticated_user · :current_user"]
         AUTH["PscWeb.UserAuth<br/>plugs + on_mount hooks"]
-        LV["LiveViews<br/>Document · Canvas · UnstrCanvas · CanvasLayout · User"]
+        LV["LiveViews<br/>Document · Canvas · Workspace · CanvasLayout · User"]
         CT["Controllers<br/>Page · UserSession"]
         CC["Components<br/>Layouts · core_components · ui/* (SaladUI)"]
     end
@@ -32,8 +32,8 @@ flowchart LR
         direction TB
         AC["Accounts<br/>User · UserToken · Scope · UserNotifier"]
         DC["Notes<br/>Note · NoteEvent"]
-        CA["Canvas<br/>Canvas (12 cell embeds) · UnstrCanvas · CanvasLayout"]
-        SYN["Sync engines<br/>Text · TextStore<br/>UnstrCanvasCRDT"]
+        CA["Canvas<br/>Canvas (12 cell embeds) · Workspace · CanvasLayout"]
+        SYN["Sync engines<br/>Text · TextStore<br/>WorkspaceCRDT"]
     end
 
     subgraph INF["OTP / infrastructure"]

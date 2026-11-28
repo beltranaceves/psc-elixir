@@ -38,10 +38,11 @@ SaladUI components (`lib/psc_web/components/ui/`), `Req` for HTTP.
 | Concept | Table | Module | Where |
 |---|---|---|---|
 | Template | `canvas_layouts` | `Psc.Canvas.Layout` | designed at `/templates/:id` |
-| Canvas | `unstr_canvases` | `Psc.Canvas.UnstrCanvas` | edited at `/canvas/:id` |
-| Canvas event | `unstr_canvas_events` | `Psc.Canvas.UnstrCanvasEvent` | append-only edit log |
-| Pivot (version) | `unstr_canvas_pivots` | `Psc.Canvas.UnstrCanvasPivot` | version tree + `head_pivot_id`, History tab (ADR-043) |
-| Note | `notes` | `Psc.Notes.Note` | Markdown child of a canvas |
+| Workspace | `unstr_canvases` | `Psc.Canvas.Workspace` | edited at `/canvas/:id` |
+| Canvas (a board of a workspace) | inside `cells` | `Psc.Canvas.Canvases` | the canvas bar in the editor |
+| Workspace event | `unstr_canvas_events` | `Psc.Canvas.WorkspaceEvent` | append-only edit log |
+| Pivot (version) | `unstr_canvas_pivots` | `Psc.Canvas.WorkspacePivot` | version tree + `head_pivot_id`, History tab (ADR-043) |
+| Note | `notes` | `Psc.Notes.Note` | Markdown child of a workspace |
 | Note event | `note_events` | `Psc.Notes.NoteEvent` | append-only edit log |
 
 - A **template** holds `layout_map`: rows, columns, a cell matrix, per-cell fields and optional
@@ -52,7 +53,17 @@ SaladUI components (`lib/psc_web/components/ui/`), `Req` for HTTP.
   (floating cards and text labels with a `placement` in percent of a backdrop picture's
   `url`). `Psc.Canvas.Structure` is the only module that knows the shapes; see
   `docs/spec/bento.md` and `docs/spec/image-canvas.md`.
-- A **canvas** is created from a template (or blank, or the built-in PSC). Creation goes
+- **Vocabulary (ADR-045).** A **workspace** is what you open, share, version and chat
+  about; it holds one or more **canvases** (boards). UI and code use these words. Table and
+  column names (`unstr_canvases`, `unstr_canvas_id`, `canvas_id` on notes and agent
+  sessions), routes (`/canvas/:id`), `#canvas-*` hooks, the `Psc.Canvas` context and the
+  agent's `get_canvas` / `list_canvases` tools keep their old names. A bare `canvas`
+  variable in older code may still hold a workspace.
+- A workspace or template holds its further canvases under the reserved `$canvases` key of
+  its `cells` / `layout_map`; the top level stays the first canvas. Only
+  `Psc.Canvas.Canvases` knows the shape (it still reads the legacy `$sheets`); see
+  `docs/spec/canvases.md`.
+- A **workspace** is created from a template (or blank, or the built-in PSC). Creation goes
   through `Psc.Canvas.instantiate_template/3`; the cells and notes are a copy, never a link.
 - A **note** inherits its canvas's access rules. There is no per-note sharing.
 - All aggregate writes go through the context modules (`Psc.Canvas`, `Psc.Notes`); LiveViews do
@@ -100,6 +111,9 @@ SaladUI components (`lib/psc_web/components/ui/`), `Req` for HTTP.
   `#pivot-fork-form` / `#fork-keep-history` / `#pivot-confirm-fork`. Fulcrums (ADR-044) add
   `#fulcrum-picker`, `#fulcrum-chip-<id>`, `#fulcrums-canvas-button`, `#fulcrums-dialog`,
   `#fulcrums-save`, `#fulcrum-mode-<mode>` and the editor's `#<id>-add` / `#<id>-<fulcrum>`.
+  The canvas bar adds `#canvas-bar`, `#canvas-bar-tab-<id>`, `#canvas-bar-add` /
+  `#canvas-bar-add-<mode>` and the menu's `#canvas-bar-rename*`, `#canvas-bar-move-left` /
+  `-right` and `#canvas-bar-remove`.
 
 ## Code conventions (the essentials)
 
@@ -229,7 +243,7 @@ results, not a summary of intentions.
   profiles (`config.ex`, `profile.ex`, `files.ex`) and the tool registry under `tools/`.
 - `lib/psc/insights/` — the Analysis tab: deterministic detectors, the cached
   `canvas_insights` report and the optional one-shot AI review.
-- `lib/psc_web/live/` — LiveViews: `unstr_canvas_live/` (canvas), `canvas_layout_live/`
+- `lib/psc_web/live/` — LiveViews: `workspace_live/` (canvas), `canvas_layout_live/`
   (designer), `catalog_live/`, `user_live/`, `admin/` (Backpex resources + dashboard).
 - `lib/psc_web/components/` — shared components, including SaladUI under `ui/`.
 - `assets/js/hooks/` — client hooks; `assets/css/app.css` — Tailwind entry.

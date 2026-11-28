@@ -15,7 +15,7 @@ grid that anyone with access builds in place, with the built-in PSC one click aw
 explicit choice.
 
 > **Terminology.** A **canvas** is one configurable workspace (`unstr_canvases` /
-> `Psc.Canvas.UnstrCanvas`, edited at `/canvas/:id` by `PscWeb.UnstrCanvasLive`). Its
+> `Psc.Canvas.Workspace`, edited at `/canvas/:id` by `PscWeb.WorkspaceLive`). Its
 > **structure** is the `rows`, `columns`, `layout` and per-cell metadata inside its `cells`
 > map — everything except the field values the collaborators type.
 
@@ -30,7 +30,7 @@ immediately, autosaved — not the designer's explicit-save model, because a can
 
 1. **Granular operations, not one big restructure.** Each structure change is its own
    operation in the existing event log (`add_row`, `remove_column`, `update_cell_label`,
-   …), applied by `UnstrCanvasCRDT.apply_operation/2` like `update_cell` today.
+   …), applied by `WorkspaceCRDT.apply_operation/2` like `update_cell` today.
    *Why:* the ops compose (a rename and an add from two tabs both land), each is small and
    self-contained, and replay stays deterministic. The alternative — one `restructure` op
    carrying the whole new shape — was rejected: it is last-write-wins on the entire
@@ -67,8 +67,8 @@ immediately, autosaved — not the designer's explicit-save model, because a can
 
 ## The operations
 
-All of them are plain maps applied by `UnstrCanvasCRDT.apply_operation/2`, inserted through
-the existing `apply_unstr_canvas_operation/4` (event + broadcast), and folded into the
+All of them are plain maps applied by `WorkspaceCRDT.apply_operation/2`, inserted through
+the existing `apply_workspace_operation/4` (event + broadcast), and folded into the
 snapshot by the existing save path. Each is deterministic: same op, same transition, from
 any state.
 
@@ -150,13 +150,13 @@ than rendering a ghost.
 
 | File | Action | Purpose |
 |------|--------|---------|
-| `lib/psc/canvas/unstr_canvas_crdt.ex` | modify | The twelve apply clauses |
+| `lib/psc/canvas/workspace_crdt.ex` | modify | The twelve apply clauses |
 | `lib/psc/canvas.ex` | modify | The PSC constant; blank/PSC create paths |
-| `lib/psc/canvas/unstr_canvas.ex` | modify | `cells` default → empty structure |
-| `lib/psc_web/live/unstr_canvas_live/index.ex` | modify | The picker's Blank and PSC cards |
-| `lib/psc_web/live/unstr_canvas_live/editor.ex` | modify | The toggle, the toolbar, the controls, the empty state |
+| `lib/psc/canvas/workspace.ex` | modify | `cells` default → empty structure |
+| `lib/psc_web/live/workspace_live/index.ex` | modify | The picker's Blank and PSC cards |
+| `lib/psc_web/live/workspace_live/editor.ex` | modify | The toggle, the toolbar, the controls, the empty state |
 | `test/psc/canvas_test.exs` | modify | Op apply/replay tests |
-| `test/psc_web/live/unstr_canvas_live_test.exs` | modify | Picker, permissions, empty state |
+| `test/psc_web/live/workspace_live_test.exs` | modify | Picker, permissions, empty state |
 | `test/e2e/tests/structure.spec.ts` | create | Build a blank canvas in place; restructure a PSC canvas |
 | `docs/spec/canvas-editor.md` | modify | The create flow and the structure section |
 | `docs/data_model.md` | modify | The cells default note |

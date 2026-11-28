@@ -4,7 +4,7 @@
 
 The canvas editor renders and edits a **canvas**. It is structure-agnostic: it decodes the canvas's `cells` map and renders whatever grid dimensions, cells, and cell fields are defined. All edits flow through CRDT operations for real-time multi-user collaboration.
 
-> **Terminology.** A **canvas** is one configurable workspace; a **template** is the reusable structure a canvas is created from. In code these are the `unstr_canvases` and `canvas_layouts` tables (`Psc.Canvas.UnstrCanvas`, `Psc.Canvas.Layout`), the surfaces are `PscWeb.UnstrCanvasLive` (this canvas editor) and `PscWeb.CanvasLayoutLive` (the template designer), and the routes are `/canvas` and `/templates`.
+> **Terminology.** A **canvas** is one configurable workspace; a **template** is the reusable structure a canvas is created from. In code these are the `unstr_canvases` and `canvas_layouts` tables (`Psc.Canvas.Workspace`, `Psc.Canvas.Layout`), the surfaces are `PscWeb.WorkspaceLive` (this canvas editor) and `PscWeb.CanvasLayoutLive` (the template designer), and the routes are `/canvas` and `/templates`.
 
 ### Design principle
 
@@ -122,12 +122,12 @@ The editor treats everything except `rows`, `columns`, and `layout` as a cell ke
 
 | File | Action | Purpose |
 |------|--------|---------|
-| `lib/psc/canvas/unstr_canvas_crdt.ex` | **modify** | Add grid-structure operations (add/remove row/column, add/remove cell field) |
+| `lib/psc/canvas/workspace_crdt.ex` | **modify** | Add grid-structure operations (add/remove row/column, add/remove cell field) |
 | `lib/psc/canvas.ex` | **modify** | Add context helpers for grid-structure mutations |
-| `lib/psc_web/live/unstr_canvas_live/editor.ex` | **modify** | Dynamic grid rendering, cell field editing, cursor presence, structure editing UI |
-| `lib/psc_web/live/unstr_canvas_live/index.ex` | **modify** | Template selection on create (dropdown of available templates) |
-| `test/psc/canvas/unstr_canvas_crdt_test.exs` | **create** | Unit tests for all CRDT operations including new grid operations |
-| `test/psc_web/live/unstr_canvas_live_test.exs` | **create** | LiveView tests for editing, presence, cursors, structure editing |
+| `lib/psc_web/live/workspace_live/editor.ex` | **modify** | Dynamic grid rendering, cell field editing, cursor presence, structure editing UI |
+| `lib/psc_web/live/workspace_live/index.ex` | **modify** | Template selection on create (dropdown of available templates) |
+| `test/psc/canvas/workspace_crdt_test.exs` | **create** | Unit tests for all CRDT operations including new grid operations |
+| `test/psc_web/live/workspace_live_test.exs` | **create** | LiveView tests for editing, presence, cursors, structure editing |
 
 ## CRDT Operations
 
@@ -185,7 +185,7 @@ not retro-update canvases already created from it (same rule as labels). See ADR
 - `add_cell_field` adds the field key to the cell's data map with value `""`.
 - `remove_cell_field` removes the field key from the cell's data map.
 
-All operations follow the same event-sourcing pattern: insert `UnstrCanvasEvent` with monotonically increasing `seq`, broadcast via PubSub, and update the in-memory `cells` map.
+All operations follow the same event-sourcing pattern: insert `WorkspaceEvent` with monotonically increasing `seq`, broadcast via PubSub, and update the in-memory `cells` map.
 
 ## Context API
 
@@ -201,7 +201,7 @@ add_cell_field(canvas_id, user_id, cell_key, field) :: {:ok, map}
 remove_cell_field(canvas_id, user_id, cell_key, field) :: {:ok, map}
 ```
 
-These follow the same pattern as `apply_unstr_canvas_operation/4`: insert event, broadcast, return updated cells.
+These follow the same pattern as `apply_workspace_operation/4`: insert event, broadcast, return updated cells.
 
 ## UI Behavior
 
@@ -244,7 +244,7 @@ and the remove button below it) and side by side from `sm` up, with 28 px touch 
 and a 16 px input font so iOS does not zoom the page on focus.
 
 Every change is a granular operation in the canvas's event log (`add_row`,
-`remove_column`, `update_cell_label`, …), applied by `UnstrCanvasCRDT.apply_operation/2`
+`remove_column`, `update_cell_label`, …), applied by `WorkspaceCRDT.apply_operation/2`
 and folded into the snapshot by the same save path, so structure changes reach every
 connected client and survive a reload.
 
@@ -297,7 +297,7 @@ Structure editing follows the canvas's access rule — anyone the canvas is shar
 ### Auto-save
 
 Unchanged from existing implementation:
-- Debounced: on idle (no CRDT operation for N seconds), call `save_unstr_canvas_content_to_db`.
+- Debounced: on idle (no CRDT operation for N seconds), call `save_workspace_content_to_db`.
 - Periodic: on a timer interval, save if dirty.
 - Saves the full `cells` map as the snapshot and updates `snapshot_seq`.
 
@@ -319,10 +319,10 @@ The **Start a canvas** card at the top of the index page holds the creation form
   already typed in the form is not lost.
 - **Name** text input, **Description** textarea.
 - **Create** button — calls `instantiate_template` (if a template is selected) or
-  `create_unstr_canvas` (if not), then **navigates to the new canvas's editor**. Creating
+  `create_workspace` (if not), then **navigates to the new canvas's editor**. Creating
   is the start of work, not a list update.
 
-  The no-template option is the **PSC canvas**, not an empty grid: `create_unstr_canvas/2`
+  The no-template option is the **PSC canvas**, not an empty grid: `create_workspace/2`
   fills `cells` with the schema's default — the built-in 12-cell Problem–Solution Canvas
   (Perceive/Form/Consolidate/Learn × Rationale/Strategy/Tactics). The editor renders
   whatever `cells` defines but has no structure-editing UI — rows, columns and cells are
@@ -358,6 +358,6 @@ The **Start a canvas** card at the top of the index page holds the creation form
 
 ## Verification Methods
 
-- **Unit tests** (`unstr_canvas_crdt_test.exs`): all CRDT operations produce correct `cells` map state; event log replays correctly
-- **LiveView tests** (`unstr_canvas_live_test.exs`): editing, presence join/leave, cursor tracking, structure editing, access control
+- **Unit tests** (`workspace_crdt_test.exs`): all CRDT operations produce correct `cells` map state; event log replays correctly
+- **LiveView tests** (`workspace_live_test.exs`): editing, presence join/leave, cursor tracking, structure editing, access control
 - **Browser test**: two browser contexts editing the same canvas, verifying real-time sync and cursor visibility

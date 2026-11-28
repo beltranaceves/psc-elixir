@@ -1916,3 +1916,35 @@ version holds too.
 the versions for free, and highlighting never clutters the version tree. The cost is that a
 fulcrum list is last-write-wins as a whole: two people editing fulcrums at the same moment
 keep the later save.
+
+## ADR-045 — A workspace holds several canvases inside its cells map
+
+**Context.** Users want to work with more than one board together. Two approaches were
+tried: a page framing two separate records side by side (`/canvas/:id/beside`, iframes),
+and several boards ("sheets") inside one record. The side-by-side page was built and then
+dropped: two records stay unrelated (separate versions, sharing, notes), and the split
+toggle already shows two tabs of one record.
+
+**Decision.** The record is a **workspace** and holds an ordered list of **canvases**,
+each a board in any layout mode (so does a template). The existing `cells` / `layout_map`
+stays the first canvas and the others live under the reserved `$canvases` key; board
+operations carry an optional `"canvas"` id; managing canvases is itself a set of
+operations. Notes, agent, sharing and versions stay per workspace. See
+[spec/canvases.md](spec/canvases.md).
+
+**Rename.** The feature shipped as "sheets" inside a "canvas" (`$sheets`, `add_sheet`,
+`Psc.Canvas.Sheets`, `UnstrCanvas*`). UI and code now use the product words: modules
+`Psc.Canvas.Workspace` / `WorkspaceEvent` / `WorkspacePivot` / `WorkspaceCRDT` /
+`Canvases`, `PscWeb.WorkspaceLive`, `PscWeb.Components.CanvasBar`, the `@workspace`
+assign, `$canvases` and `*_canvas` operations. Kept on purpose: table and column names
+(Ecto `source:` maps `workspace_id` onto `unstr_canvas_id`, so no migration), routes,
+`#canvas-*` hooks, the `Psc.Canvas` context, `canvas_id` foreign keys, agent tool names,
+and many local `canvas` variables that hold a workspace. Saved `$sheets` maps and old
+events are read through a small compatibility layer instead of a data migration.
+
+**Consequences.** No migration and no new table; one-canvas workspaces are byte-identical
+to before. Versions, live editing and template instantiation cover every canvas for free.
+The cost is a bigger snapshot per save and per version, and features that read `cells`
+directly (Analysis, Markdown export, previews) see only the first canvas until they are
+taught `Psc.Canvas.Canvases`. Until the kept names are renamed too, "canvas" in a table,
+route or older variable can still mean the workspace.
