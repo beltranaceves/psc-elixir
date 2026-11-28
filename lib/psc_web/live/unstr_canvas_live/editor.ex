@@ -637,8 +637,9 @@ defmodule PscWeb.UnstrCanvasLive.Editor do
               ]
             }
           >
+            <%!-- Inside the editor panel, so it follows the board into
+            either pane of split view. --%>
             <PscWeb.Components.SheetBar.sheet_bar
-              :if={@active_tab == "editor"}
               sheets={@sheets}
               sheet={@sheet}
               renaming={@renaming_sheet}
