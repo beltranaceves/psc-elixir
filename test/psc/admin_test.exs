@@ -72,7 +72,7 @@ defmodule Psc.AdminTest do
 
       %{templates: templates} = Admin.recent()
 
-      assert length(templates) == 4
+      assert length(templates) == 5
 
       assert Enum.all?(
                templates,
@@ -80,7 +80,8 @@ defmodule Psc.AdminTest do
                    "Problem–Solution Canvas",
                    "Scratchpad",
                    "Bento Board",
-                   "Image Board"
+                   "Image Board",
+                   "Problem–Solution & Business Model Canvas"
                  ])
              )
     end

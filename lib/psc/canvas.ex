@@ -296,6 +296,13 @@ defmodule Psc.Canvas do
       description:
         "Float notes and labels over a backdrop picture: pin the brief, the " <>
           "risks and the next step to the places they belong."
+    },
+    %{
+      slug: "psc_bmc",
+      name: "Problem–Solution & Business Model Canvas",
+      description:
+        "Two canvases side by side: the Problem–Solution Canvas and the Business " <>
+          "Model Canvas, with an agent that knows both and connects them."
     }
   ]
 
@@ -319,6 +326,7 @@ defmodule Psc.Canvas do
             name: definition.name,
             description: definition.description,
             layout_map: builtin_layout_map(definition.slug),
+            agent_config: builtin_agent_config(definition.slug),
             public: true
           }
 
@@ -328,7 +336,15 @@ defmodule Psc.Canvas do
           |> Ecto.Changeset.change(built_in: true, slug: definition.slug)
           |> Repo.insert()
           |> case do
-            {:ok, _template} ->
+            {:ok, template} ->
+              # Reference files are rows of their own, seeded with the template.
+              with {:error, reason} <-
+                     AgentFiles.replace(:template, template.id, builtin_files(definition.slug)) do
+                Logger.warning(
+                  "could not seed the files of #{definition.slug}: #{inspect(reason)}"
+                )
+              end
+
               {created + 1, present}
 
             {:error, changeset} ->
@@ -349,6 +365,14 @@ defmodule Psc.Canvas do
   defp builtin_layout_map("scratchpad"), do: scratchpad_layout_map()
   defp builtin_layout_map("bento"), do: bento_layout_map()
   defp builtin_layout_map("image"), do: image_layout_map()
+  defp builtin_layout_map("psc_bmc"), do: Psc.Canvas.BuiltinPscBmc.layout_map()
+
+  # Only the combined template ships an agent setup and reference files.
+  defp builtin_agent_config("psc_bmc"), do: Psc.Canvas.BuiltinPscBmc.agent_config()
+  defp builtin_agent_config(_slug), do: %{}
+
+  defp builtin_files("psc_bmc"), do: Psc.Canvas.BuiltinPscBmc.files()
+  defp builtin_files(_slug), do: []
 
   @doc """
   The Problem–Solution Canvas as a template definition.
