@@ -109,11 +109,11 @@ defmodule PscWeb.LandingLive do
         would make it jump into place after the page connects. --%>
         <div
           data-window
-          class="sticky top-0 z-20 -mx-4 bg-base-100/95 px-4 pt-4 pb-3 opacity-0 backdrop-blur transition-opacity duration-700 ease-out data-ready:opacity-100 sm:-mx-6 sm:px-6 lg:top-6 lg:mx-0 lg:self-start lg:bg-transparent lg:px-0 lg:pt-0 lg:backdrop-blur-none"
+          class="sticky top-0 z-20 -mx-4 bg-base-100 px-4 pt-4 pb-3 opacity-0 transition-opacity duration-700 ease-out after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-base-100 after:to-transparent data-ready:opacity-100 sm:-mx-6 sm:px-6 lg:top-6 lg:mx-0 lg:self-start lg:bg-transparent lg:px-0 lg:pt-0 lg:after:hidden"
         >
           <div
             data-frame
-            class="relative aspect-[760/470] w-full origin-top-left overflow-hidden rounded-2xl border border-base-content/10 shadow-2xl"
+            class="relative aspect-[760/470] w-full origin-top-left overflow-hidden rounded-2xl border border-base-content/10 shadow-md lg:shadow-2xl"
           >
             <div
               id="landing-tour-stage"
@@ -465,7 +465,10 @@ defmodule PscWeb.LandingLive do
             const viewH = window.innerHeight
             const wide = window.matchMedia("(min-width: 1024px)").matches
             const below = wide ? this.progress.offsetHeight + 12 : 0
-            const docked = Math.min(columnW / W, (wide ? viewH - 80 - below : viewH * 0.42) / H, 1.6)
+            // Below lg the window spans the column's width, as on a phone; the
+            // height cap only bites on very short screens (a phone held
+            // sideways), so some page always shows under it.
+            const docked = Math.min(columnW / W, (wide ? viewH - 80 - below : viewH - 160) / H, 1.6)
             let scale = docked
             let x = (columnW - W * docked) / 2
             let y = 0
@@ -495,6 +498,10 @@ defmodule PscWeb.LandingLive do
             this.frame.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
             this.progress.style.transform = `translate(${Math.round(x + (W * scale - columnW) / 2)}px, ${Math.round(y)}px)`
             this.stage.style.transform = `scale(${scale})`
+            // Below lg the window sticks to the top as a band; the steps size
+            // and centre themselves in what is left of the screen under it.
+            this.band = wide ? 0 : this.el.querySelector("[data-window]").offsetHeight
+            this.el.style.setProperty("--tour-band", `${this.band}px`)
             this.progress.style.opacity = progress
             this.stepsColumn.style.opacity = progress
             // The window is a dimmed backdrop under the hero until it docks.
@@ -512,6 +519,7 @@ defmodule PscWeb.LandingLive do
           }
           this.onResize = () => {
             this.fit()
+            this.observeSteps()
             Object.entries(this.at).forEach(([id, cell]) => this.place(id, cell))
           }
           this.fit()
@@ -541,10 +549,7 @@ defmodule PscWeb.LandingLive do
           this.onTopScroll()
 
           this.steps = [...this.el.querySelectorAll("[data-tour-step]")]
-          this.stepObserver = new IntersectionObserver((entries) => {
-            entries.forEach((e) => e.isIntersecting && this.activate(e.target.dataset.tourStep))
-          }, {rootMargin: "-50% 0px -50% 0px"})
-          this.steps.forEach((s) => this.stepObserver.observe(s))
+          this.observeSteps()
 
           this.screenObserver = new IntersectionObserver(([entry]) => {
             this.onScreen = entry.isIntersecting
@@ -577,7 +582,7 @@ defmodule PscWeb.LandingLive do
           window.removeEventListener("scroll", this.onTopScroll)
           this.clearStep()
           this.pending.forEach((p) => clearTimeout(p.timer))
-          this.stepObserver.disconnect()
+          this.stepObserver?.disconnect()
           this.screenObserver.disconnect()
           window.removeEventListener("scroll", this.onScroll)
           window.removeEventListener("resize", this.onResize)
@@ -589,6 +594,20 @@ defmodule PscWeb.LandingLive do
         // Scroll positions to rest on: the top of the page (hero over the big
         // window), the centre of each step (the first one is where the window
         // finishes docking), the notes and the end of the page.
+        // A step is active while it crosses the middle of the visible part of
+        // the screen: all of it on wide screens, the part under the band below.
+        observeSteps() {
+          const viewH = window.innerHeight
+          const band = this.band || 0
+          if (this.stepObserver && this.observed === `${band}:${viewH}`) return
+          this.observed = `${band}:${viewH}`
+          this.stepObserver?.disconnect()
+          const middle = Math.round(band + (viewH - band) / 2)
+          this.stepObserver = new IntersectionObserver((entries) => {
+            entries.forEach((e) => e.isIntersecting && this.activate(e.target.dataset.tourStep))
+          }, {rootMargin: `-${middle}px 0px -${viewH - middle - 1}px 0px`})
+          this.steps.forEach((s) => this.stepObserver.observe(s))
+        },
         snapPoints() {
           const points = [0, ...this.steps.map((el) => this.centre(el))]
           document.querySelectorAll("[data-snap]").forEach((el) => points.push(this.centre(el)))
@@ -1149,7 +1168,7 @@ defmodule PscWeb.LandingLive do
     <article
       id={"landing-step-#{@step}"}
       data-tour-step={@step}
-      class="flex min-h-[55vh] flex-col justify-center py-10 opacity-40 transition-opacity duration-500 data-active:opacity-100 lg:min-h-[80vh]"
+      class="flex min-h-[calc(100svh-var(--tour-band,45svh))] flex-col justify-center py-10 opacity-40 transition-opacity duration-500 data-active:opacity-100 sm:mx-auto sm:max-w-2xl lg:mx-0 lg:min-h-[80vh] lg:max-w-none"
     >
       <p class="text-sm font-medium text-primary">{@eyebrow}</p>
       <h2 class="mt-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{@title}</h2>
