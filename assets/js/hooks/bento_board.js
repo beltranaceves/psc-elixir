@@ -16,6 +16,13 @@ const TRACKS_PER_UNIT = 2
 const MIN_SIZE = 1 / TRACKS_PER_UNIT
 
 export default {
+  // The editor pane this board is in, sent with every push (two panes can
+  // show the editor, each with its own canvas).
+  boardPane() {
+    const pane = this.el.closest("[data-board-pane]")?.dataset.boardPane
+    return pane ? {board_pane: pane} : {}
+  },
+
   mounted() {
     this.columns = this.boardColumns()
     this.card = null
@@ -58,7 +65,7 @@ export default {
     const resize = event.target.closest("[data-bento-resize]")
     if (!drag && !resize) return
 
-    const card = event.target.closest("[id^='bento-card-']")
+    const card = event.target.closest("[data-bento-card]")
     if (!card) return
 
     event.preventDefault()
@@ -134,12 +141,12 @@ export default {
 
     if (!pushes) return
 
-    const cellKey = card.id.replace("bento-card-", "")
+    const cellKey = card.dataset.cellKey
 
     if (mode === "move") {
-      this.pushEvent("move_card", { cell_key: cellKey, x: placement.x, y: placement.y })
+      this.pushEvent("move_card", { cell_key: cellKey, x: placement.x, y: placement.y, ...this.boardPane() })
     } else {
-      this.pushEvent("resize_card", { cell_key: cellKey, w: placement.w, h: placement.h })
+      this.pushEvent("resize_card", { cell_key: cellKey, w: placement.w, h: placement.h, ...this.boardPane() })
     }
   },
 
@@ -153,7 +160,7 @@ export default {
     const grip = event.target.closest("[data-bento-drag]")
     if (!grip) return
 
-    const card = grip.closest("[id^='bento-card-']")
+    const card = grip.closest("[data-bento-card]")
     if (!card) return
 
     const delta = KEY_DELTAS[event.key]
@@ -166,7 +173,8 @@ export default {
     event.stopPropagation()
 
     this.pushEvent("resize_card", {
-      cell_key: card.id.replace("bento-card-", ""),
+      ...this.boardPane(),
+      cell_key: card.dataset.cellKey,
       w: clamp(placement.w + delta.x * MIN_SIZE, MIN_SIZE, maxColumns - placement.x),
       h: Math.max(MIN_SIZE, placement.h + delta.y * MIN_SIZE),
     })

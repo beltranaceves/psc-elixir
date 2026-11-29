@@ -30,22 +30,29 @@ defmodule PscWeb.WorkspaceLive.Tabs do
 
   # Split view (desktop only): two panes, `primary` on the left and `split` on
   # the right, each showing one tab. A tab is in at most one pane, because every
-  # panel is rendered once and its ids are test hooks. The `CanvasTabs` hook
-  # mirrors these rules so a click switches panes before the server confirms.
+  # panel is rendered once and its ids are test hooks. The editor is the
+  # exception: both panes can show it, each with its own canvas, and the right
+  # one renders a second board with prefixed ids (`Editor.Panes`). The
+  # `CanvasTabs` hook mirrors these rules so a click switches panes before the
+  # server confirms.
+
+  @doc "Whether both panes may show `tab` at once."
+  def dual?("editor"), do: true
+  def dual?(_tab), do: false
 
   @doc """
   Shows `tab` in `pane` (`"primary"` or `"split"`) and returns the new
   `{primary, split}` pair. A tab that is already in the other pane swaps with
-  what `pane` showed.
+  what `pane` showed, except the editor, which can be in both.
   """
   def place(_primary, nil, _pane, tab), do: {tab, nil}
 
   def place(primary, split, "split", tab) do
-    if tab == primary, do: {split, tab}, else: {primary, tab}
+    if tab == primary and not dual?(tab), do: {split, tab}, else: {primary, tab}
   end
 
   def place(primary, split, _pane, tab) do
-    if tab == split, do: {tab, primary}, else: {tab, split}
+    if tab == split and not dual?(tab), do: {tab, primary}, else: {tab, split}
   end
 
   @doc "The tab a new split pane opens with: the agent, or the editor beside it."
@@ -65,6 +72,8 @@ defmodule PscWeb.WorkspaceLive.Tabs do
   defp strip_selected?(tab_id, primary, _split, _focus), do: tab_id == primary
 
   defp strip_badge(_tab_id, _primary, nil), do: nil
+
+  defp strip_badge(tab_id, tab_id, tab_id), do: "LR"
 
   defp strip_badge(tab_id, primary, split) do
     case pane_of(tab_id, primary, split) do

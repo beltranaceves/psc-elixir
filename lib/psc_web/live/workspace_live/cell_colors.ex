@@ -11,6 +11,8 @@ defmodule PscWeb.WorkspaceLive.CellColors do
 
   use Phoenix.Component
 
+  import PscWeb.WorkspaceLive.BoardIds, only: [bid: 2]
+
   import PscWeb.Components.Accent,
     only: [background_class: 1, outline_class: 1, swatch_class: 1]
 
@@ -24,11 +26,14 @@ defmodule PscWeb.WorkspaceLive.CellColors do
   attr :label, :string, default: "Outline and background colors"
   attr :class, :any, default: nil
 
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with each form"
+
   def colors_button(assigns) do
     ~H"""
     <button
       type="button"
-      id={"cell-colors-" <> @cell_key}
+      id={bid(@ids, "cell-colors-" <> @cell_key)}
       data-color-picker
       phx-click="toggle_cell_colors"
       phx-value-cell_key={@cell_key}
@@ -65,6 +70,9 @@ defmodule PscWeb.WorkspaceLive.CellColors do
   attr :outline, :string, default: nil
   attr :outline?, :boolean, default: true
 
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with each form"
+
   def colors_panel(assigns) do
     ~H"""
     <div class="w-56 space-y-2" data-color-picker>
@@ -76,7 +84,7 @@ defmodule PscWeb.WorkspaceLive.CellColors do
 
           <button
             type="button"
-            id={"cell-colors-#{@cell_key}-outline-none"}
+            id={bid(@ids, "cell-colors-#{@cell_key}-outline-none")}
             phx-click="set_card_accent"
             phx-value-cell_key={@cell_key}
             phx-value-accent=""
@@ -90,7 +98,7 @@ defmodule PscWeb.WorkspaceLive.CellColors do
           <button
             :for={token <- Psc.Canvas.Accent.tokens()}
             type="button"
-            id={"cell-colors-#{@cell_key}-outline-#{token}"}
+            id={bid(@ids, "cell-colors-#{@cell_key}-outline-#{token}")}
             phx-click="set_card_accent"
             phx-value-cell_key={@cell_key}
             phx-value-accent={token}
@@ -113,7 +121,7 @@ defmodule PscWeb.WorkspaceLive.CellColors do
 
           <button
             type="button"
-            id={"cell-colors-#{@cell_key}-background-none"}
+            id={bid(@ids, "cell-colors-#{@cell_key}-background-none")}
             phx-click="set_cell_background"
             phx-value-cell_key={@cell_key}
             phx-value-background=""
@@ -127,7 +135,7 @@ defmodule PscWeb.WorkspaceLive.CellColors do
           <button
             :for={token <- Psc.Canvas.Accent.tokens()}
             type="button"
-            id={"cell-colors-#{@cell_key}-background-#{token}"}
+            id={bid(@ids, "cell-colors-#{@cell_key}-background-#{token}")}
             phx-click="set_cell_background"
             phx-value-cell_key={@cell_key}
             phx-value-background={token}

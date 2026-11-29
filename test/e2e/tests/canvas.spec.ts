@@ -983,7 +983,7 @@ test.describe('template designer saving', () => {
     // Escape closes the modal and keeps the draft on screen.
     await page.keyboard.press('Escape');
     await expect(modal).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Grid' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Canvas', exact: true })).toBeVisible();
     await expect(page.locator('#unsaved-changes-hint')).toBeVisible();
 
     // Discarding leaves the designer without persisting anything.

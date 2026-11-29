@@ -216,7 +216,7 @@ defmodule PscWeb.Components.TemplatePreviewTest do
     end
   end
 
-  describe "structure_size/1 and structure_label/1" do
+  describe "structure_size/1" do
     test "each mode describes its own structure" do
       assert TemplatePreview.structure_size(table()) == "3 rows × 4 columns"
 
@@ -225,10 +225,6 @@ defmodule PscWeb.Components.TemplatePreviewTest do
 
       assert TemplatePreview.structure_size(image(%{"a" => card("A", 0, 0, 6, 2)})) ==
                "1 cell on a picture"
-
-      assert TemplatePreview.structure_label(table()) == "Grid"
-      assert TemplatePreview.structure_label(bento(%{})) == "Board"
-      assert TemplatePreview.structure_label(image(%{})) == "Picture"
     end
   end
 end

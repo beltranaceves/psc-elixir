@@ -3,6 +3,8 @@ defmodule PscWeb.WorkspaceLive.Cell do
 
   use Phoenix.Component
 
+  import PscWeb.WorkspaceLive.BoardIds, only: [bid: 2]
+
   import PscWeb.Components.Accent
   import PscWeb.CoreComponents, only: [icon: 1]
 
@@ -39,6 +41,9 @@ defmodule PscWeb.WorkspaceLive.Cell do
   # `Structure.joined_sides/3`): the frame is not drawn there.
   attr :joins, :list, default: []
 
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with each form"
+
   def card(assigns) do
     background = normalize_background(Map.get(assigns.cell_data, "background"))
 
@@ -49,7 +54,7 @@ defmodule PscWeb.WorkspaceLive.Cell do
 
     ~H"""
     <div
-      id={!@read_only? && "cell-card-" <> @cell_key}
+      id={bid(@ids, !@read_only? && "cell-card-" <> @cell_key)}
       phx-hook={!@read_only? && "CellFocus"}
       data-cell-key={@cell_key}
       data-cell-focused={to_string(@focus_cell == @cell_key)}
@@ -96,12 +101,12 @@ defmodule PscWeb.WorkspaceLive.Cell do
         row on the left) is only shown in the mobile fullscreen
         view, where there is room for it. --%>
       <.accent_bar
-        id={!@read_only? && "accent-bar-cell-#{@cell_key}-column"}
+        id={bid(@ids, !@read_only? && "accent-bar-cell-#{@cell_key}-column")}
         token={@accent_top}
         class="cell-accent absolute inset-x-0 top-0 h-1 z-10"
       />
       <.accent_bar
-        id={!@read_only? && "accent-bar-cell-#{@cell_key}-row"}
+        id={bid(@ids, !@read_only? && "accent-bar-cell-#{@cell_key}-row")}
         token={@accent_left}
         orientation={:left}
         class="cell-accent z-10"
@@ -111,6 +116,8 @@ defmodule PscWeb.WorkspaceLive.Cell do
           <div class="mb-1 flex items-center gap-1">
             <.colors_button
               :if={@colors_control?}
+              ids={@ids}
+              board_pane={@board_pane}
               cell_key={@cell_key}
               background={@background}
               outline={@outline}
@@ -119,15 +126,16 @@ defmodule PscWeb.WorkspaceLive.Cell do
             />
 
             <.form
+              phx-value-board_pane={@board_pane}
               for={%{}}
-              id={"cell-label-" <> @cell_key}
+              id={bid(@ids, "cell-label-" <> @cell_key)}
               phx-change="update_cell_label"
               class="min-w-0 flex-1"
             >
               <input type="hidden" name="cell_key" value={@cell_key} />
               <input
                 type="text"
-                id={"cell-" <> @cell_key <> "-label"}
+                id={bid(@ids, "cell-" <> @cell_key <> "-label")}
                 name="label"
                 value={Map.get(@cell_data, "label", "")}
                 phx-debounce="300"
@@ -138,7 +146,8 @@ defmodule PscWeb.WorkspaceLive.Cell do
           </div>
 
           <Hint.hint_input
-            id={"cell-" <> @cell_key <> "-hint-form"}
+            board_pane={@board_pane}
+            id={bid(@ids, "cell-" <> @cell_key <> "-hint-form")}
             event="update_cell_hint"
             params={%{"cell_key" => @cell_key}}
             value={Map.get(@cell_data, "hint")}
@@ -147,11 +156,17 @@ defmodule PscWeb.WorkspaceLive.Cell do
 
           <div
             :if={@colors_palette? and @colors_picker == @cell_key}
-            id={"cell-colors-panel-" <> @cell_key}
+            id={bid(@ids, "cell-colors-panel-" <> @cell_key)}
             data-color-picker
             class="mb-1 rounded-md border border-base-content/10 bg-base-100/95 p-2 shadow-sm"
           >
-            <.colors_panel cell_key={@cell_key} background={@background} outline?={false} />
+            <.colors_panel
+              ids={@ids}
+              board_pane={@board_pane}
+              cell_key={@cell_key}
+              background={@background}
+              outline?={false}
+            />
           </div>
         <% else %>
           <div class="mb-1 flex items-start gap-1">
@@ -159,7 +174,7 @@ defmodule PscWeb.WorkspaceLive.Cell do
               {cell_title(@cell_data, @cell_key)}
             </div>
             <Hint.hint
-              id={hint_id(@read_only?, @cell_key)}
+              id={bid(@ids, hint_id(@read_only?, @cell_key))}
               item={@cell_data}
               label={cell_title(@cell_data, @cell_key)}
             />
@@ -170,13 +185,14 @@ defmodule PscWeb.WorkspaceLive.Cell do
           <% value = Map.get(@cell_data, field, "") %>
           <% field_title = Psc.Canvas.field_title(@cell_data, field) %>
           <div
-            id={!@read_only? && "cell-field-" <> @cell_key <> "-" <> field}
+            id={bid(@ids, !@read_only? && "cell-field-" <> @cell_key <> "-" <> field)}
             class="mb-1 flex min-w-0 flex-col"
           >
             <%= if @edit_structure? do %>
               <.form
+                phx-value-board_pane={@board_pane}
                 for={%{}}
-                id={"cell-title-" <> @cell_key <> "-" <> field}
+                id={bid(@ids, "cell-title-" <> @cell_key <> "-" <> field)}
                 phx-change="update_cell_field_title"
                 class="mb-0.5 flex items-center gap-1"
               >
@@ -184,7 +200,7 @@ defmodule PscWeb.WorkspaceLive.Cell do
                 <input type="hidden" name="field" value={field} />
                 <input
                   type="text"
-                  id={"cell-" <> @cell_key <> "-field-" <> field <> "-title"}
+                  id={bid(@ids, "cell-" <> @cell_key <> "-field-" <> field <> "-title")}
                   name="title"
                   value={field_title}
                   phx-debounce="300"
@@ -223,12 +239,15 @@ defmodule PscWeb.WorkspaceLive.Cell do
             </div>
             <.form
               :if={!@read_only?}
+              phx-value-board_pane={@board_pane}
               for={%{}}
-              id={"cell-form-" <> @cell_key <> "-" <> field}
+              id={bid(@ids, "cell-form-" <> @cell_key <> "-" <> field)}
               phx-change="update_cell"
             >
               <input type="hidden" name="cell_key" value={@cell_key} />
               <.cell_field_editor
+                ids={@ids}
+                board_pane={@board_pane}
                 cell_key={@cell_key}
                 field={field}
                 value={value}
@@ -241,15 +260,16 @@ defmodule PscWeb.WorkspaceLive.Cell do
 
         <%= if @edit_structure? do %>
           <.form
+            phx-value-board_pane={@board_pane}
             for={%{}}
-            id={"cell-add-field-" <> @cell_key}
+            id={bid(@ids, "cell-add-field-" <> @cell_key)}
             phx-submit="add_cell_field"
             class="mt-1 flex gap-1"
           >
             <input type="hidden" name="cell_key" value={@cell_key} />
             <input
               type="text"
-              id={"cell-" <> @cell_key <> "-new-field"}
+              id={bid(@ids, "cell-" <> @cell_key <> "-new-field")}
               name="field"
               placeholder="New field"
               class="min-w-0 flex-1 rounded border border-base-content/10 bg-base-200 px-1.5 py-0.5 text-xs text-base-content placeholder-base-content/35 focus:border-primary focus:outline-none"
@@ -297,10 +317,13 @@ defmodule PscWeb.WorkspaceLive.Cell do
   attr :user_id, :integer, required: true
   attr :surface, :string, default: "bg-base-300"
 
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with each form"
+
   def cell_field_editor(assigns) do
     ~H"""
     <div
-      id={"md-" <> @cell_key <> "-" <> @field}
+      id={bid(@ids, "md-" <> @cell_key <> "-" <> @field)}
       phx-hook="MarkdownField"
       phx-update="ignore"
       data-cell-key={@cell_key}
@@ -310,7 +333,7 @@ defmodule PscWeb.WorkspaceLive.Cell do
       class="w-full"
     >
       <div
-        id={"md-render-" <> @cell_key <> "-" <> @field}
+        id={bid(@ids, "md-render-" <> @cell_key <> "-" <> @field)}
         class={[
           "md-render prose prose-sm dark:prose-invert break-words mb-0.5 text-base-content p-1",
           @surface
@@ -344,6 +367,9 @@ defmodule PscWeb.WorkspaceLive.Cell do
   attr :read_only?, :boolean, default: false
   attr :highlight, :list, default: nil
 
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with each form"
+
   def text(%{read_only?: true} = assigns) do
     ~H"""
     <div class={[
@@ -360,15 +386,16 @@ defmodule PscWeb.WorkspaceLive.Cell do
   def text(assigns) do
     ~H"""
     <.form
+      phx-value-board_pane={@board_pane}
       for={%{}}
-      id={"text-cell-form-" <> @cell_key}
+      id={bid(@ids, "text-cell-form-" <> @cell_key)}
       phx-change="update_cell"
       class={["h-full w-full", @class]}
     >
       <input type="hidden" name="cell_key" value={@cell_key} />
       <input
         type="text"
-        id={"text-cell-" <> @cell_key}
+        id={bid(@ids, "text-cell-" <> @cell_key)}
         name="values[content]"
         value={Map.get(@cell_data, "content", "")}
         phx-debounce="200"

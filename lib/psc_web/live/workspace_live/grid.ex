@@ -3,6 +3,8 @@ defmodule PscWeb.WorkspaceLive.Grid do
 
   use Phoenix.Component
 
+  import PscWeb.WorkspaceLive.BoardIds, only: [bid: 2]
+
   import PscWeb.Components.Accent
   import PscWeb.CoreComponents, only: [icon: 1]
 
@@ -42,10 +44,15 @@ defmodule PscWeb.WorkspaceLive.Grid do
   # Cell key to the colours of the highlighted fulcrums that include it.
   attr :highlights, :map, default: %{}
 
+  attr :canvases, :list, default: [], doc: "the workspace's canvases, for the tabs in the toolbar"
+  attr :canvas, :string, default: nil, doc: "the canvas this board shows"
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with each form"
+
   def grid(assigns) do
     ~H"""
     <div
-      id={!@read_only? && "canvas-grid"}
+      id={bid(@ids, !@read_only? && "canvas-grid")}
       class="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl border border-base-content/20 bg-base-200"
     >
       <%!-- Structure editing is available to everyone with access to the
@@ -54,10 +61,20 @@ defmodule PscWeb.WorkspaceLive.Grid do
         :if={!@read_only?}
         class="flex shrink-0 flex-wrap items-center gap-2 border-b border-base-content/10 px-3 py-2"
       >
+        <%!-- The workspace's canvases, at the start of the toolbar. Absent
+        with a single canvas. --%>
+        <PscWeb.Components.CanvasBar.canvas_bar
+          :if={@canvases != []}
+          canvases={@canvases}
+          canvas={@canvas}
+          editable={false}
+          id_prefix={@ids}
+          class="flex min-w-0 flex-wrap items-center gap-1"
+        />
         <div class="ml-auto flex items-center gap-2">
           <button
             type="button"
-            id="edit-structure-toggle"
+            id={@ids <> "edit-structure-toggle"}
             phx-click="toggle_structure"
             aria-pressed={to_string(@edit_structure?)}
             class={[
@@ -99,7 +116,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
             <div :if={!@read_only?} class="flex gap-2">
               <UIButton.button
                 type="button"
-                id="empty-add-row"
+                id={@ids <> "empty-add-row"}
                 variant="outline"
                 size="sm"
                 phx-click="add_row"
@@ -109,7 +126,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
 
               <UIButton.button
                 type="button"
-                id="empty-add-column"
+                id={@ids <> "empty-add-column"}
                 variant="outline"
                 size="sm"
                 phx-click="add_column"
@@ -138,7 +155,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
                   <th class="border border-base-content/20 bg-base-content/5 p-0 align-bottom font-medium text-base-content/70 text-sm">
                     <div class="flex flex-col">
                       <.accent_bar
-                        id={!@read_only? && "accent-bar-column-#{column["id"]}"}
+                        id={bid(@ids, !@read_only? && "accent-bar-column-#{column["id"]}")}
                         token={column["accent"]}
                       />
                       <div class="px-2 py-1">
@@ -148,15 +165,16 @@ defmodule PscWeb.WorkspaceLive.Grid do
                                   on a pointer and below it on a phone. --%>
                           <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-1">
                             <.form
+                              phx-value-board_pane={@board_pane}
                               for={%{}}
-                              id={"column-" <> column["id"] <> "-label-form"}
+                              id={bid(@ids, "column-" <> column["id"] <> "-label-form")}
                               phx-change="update_column_label"
                               class="min-w-0 flex-1"
                             >
                               <input type="hidden" name="structure_id" value={column["id"]} />
                               <input
                                 type="text"
-                                id={"column-" <> column["id"] <> "-label"}
+                                id={bid(@ids, "column-" <> column["id"] <> "-label")}
                                 name="label"
                                 value={column["label"]}
                                 phx-debounce="300"
@@ -168,7 +186,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
                               <button
                                 type="button"
                                 data-color-picker
-                                id={"accent-swatch-column-" <> column["id"]}
+                                id={bid(@ids, "accent-swatch-column-" <> column["id"])}
                                 phx-click="toggle_structure_accent"
                                 phx-value-group="column"
                                 phx-value-id={column["id"]}
@@ -193,7 +211,8 @@ defmodule PscWeb.WorkspaceLive.Grid do
                           </div>
 
                           <Hint.hint_input
-                            id={"column-" <> column["id"] <> "-hint-form"}
+                            board_pane={@board_pane}
+                            id={bid(@ids, "column-" <> column["id"] <> "-hint-form")}
                             event="update_column_hint"
                             params={%{"structure_id" => column["id"]}}
                             value={column["hint"]}
@@ -236,7 +255,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
                           <div class="flex items-center justify-center gap-1">
                             <span class="min-w-0 break-words">{column["label"]}</span>
                             <Hint.hint
-                              id={hint_id(@read_only?, "column", column["id"])}
+                              id={bid(@ids, hint_id(@read_only?, "column", column["id"]))}
                               item={column}
                               label={column["label"]}
                               side="bottom"
@@ -255,7 +274,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
                 <tr>
                   <td class="relative border border-base-content/20 bg-base-content/5 p-0 align-top">
                     <.accent_bar
-                      id={!@read_only? && "accent-bar-row-#{row["id"]}"}
+                      id={bid(@ids, !@read_only? && "accent-bar-row-#{row["id"]}")}
                       token={row["accent"]}
                       orientation={:left}
                     />
@@ -267,15 +286,16 @@ defmodule PscWeb.WorkspaceLive.Grid do
                                 swatch is not a target anyone can hit. --%>
                         <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-1">
                           <.form
+                            phx-value-board_pane={@board_pane}
                             for={%{}}
-                            id={"row-" <> row["id"] <> "-label-form"}
+                            id={bid(@ids, "row-" <> row["id"] <> "-label-form")}
                             phx-change="update_row_label"
                             class="min-w-0 flex-1"
                           >
                             <input type="hidden" name="structure_id" value={row["id"]} />
                             <input
                               type="text"
-                              id={"row-" <> row["id"] <> "-label"}
+                              id={bid(@ids, "row-" <> row["id"] <> "-label")}
                               name="label"
                               value={row["label"]}
                               phx-debounce="300"
@@ -287,7 +307,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
                             <button
                               type="button"
                               data-color-picker
-                              id={"accent-swatch-row-" <> row["id"]}
+                              id={bid(@ids, "accent-swatch-row-" <> row["id"])}
                               phx-click="toggle_structure_accent"
                               phx-value-group="row"
                               phx-value-id={row["id"]}
@@ -312,7 +332,8 @@ defmodule PscWeb.WorkspaceLive.Grid do
                         </div>
 
                         <Hint.hint_input
-                          id={"row-" <> row["id"] <> "-hint-form"}
+                          board_pane={@board_pane}
+                          id={bid(@ids, "row-" <> row["id"] <> "-hint-form")}
                           event="update_row_hint"
                           params={%{"structure_id" => row["id"]}}
                           value={row["hint"]}
@@ -360,7 +381,7 @@ defmodule PscWeb.WorkspaceLive.Grid do
                             {row["label"]}
                           </div>
                           <Hint.hint
-                            id={hint_id(@read_only?, "row", row["id"])}
+                            id={bid(@ids, hint_id(@read_only?, "row", row["id"]))}
                             item={row}
                             label={row["label"]}
                             side="right"
@@ -386,6 +407,8 @@ defmodule PscWeb.WorkspaceLive.Grid do
                         <% cell_data =
                           get_in(@cells, ["cells", cell_key]) || @cells[cell_key] || %{} %>
                         <Cell.card
+                          ids={@ids}
+                          board_pane={@board_pane}
                           cell_key={cell_key}
                           highlight={@highlights[cell_key]}
                           joins={joins}

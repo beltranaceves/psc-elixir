@@ -15,6 +15,7 @@ defmodule PscWeb.WorkspaceLive.InfoPanel do
   import PscWeb.CoreComponents, only: [icon: 1]
 
   alias Psc.Agent.Config, as: AgentConfig
+  alias Psc.Canvas.Canvases
   alias Psc.Canvas.Fulcrums
   alias Psc.Canvas.Structure
   alias PscWeb.Components.AgentConfigEditor
@@ -22,6 +23,10 @@ defmodule PscWeb.WorkspaceLive.InfoPanel do
 
   attr :workspace, :map, required: true
   attr :cells, :map, required: true
+  attr :doc, :map, required: true, doc: "the whole workspace map, every canvas"
+  attr :canvases, :list, required: true
+  attr :canvas, :string, required: true, doc: "the canvas shown in the editor"
+  attr :renaming_canvas, :string, default: nil
   attr :c_name, :string, required: true
   attr :c_desc, :string, default: ""
   attr :can_share?, :boolean, required: true
@@ -120,6 +125,140 @@ defmodule PscWeb.WorkspaceLive.InfoPanel do
           </div>
         </.section>
 
+        <%!-- The canvases are managed here; the editor's bar only switches
+        between them. The events are `Editor.Canvases`'s. --%>
+        <.section
+          id="canvas-info-canvases"
+          title="Canvases"
+          hint={canvases_hint(length(@canvases))}
+        >
+          <ul class="divide-y divide-base-content/10">
+            <li
+              :for={{c, index} <- Enum.with_index(@canvases)}
+              id={"canvas-info-canvas-" <> c["id"]}
+              class="flex items-center gap-3 py-2"
+            >
+              <%= if @renaming_canvas == c["id"] do %>
+                <.form
+                  for={%{}}
+                  id="canvas-info-rename-form"
+                  phx-submit="rename_canvas"
+                  class="flex min-w-0 flex-1 items-center gap-1"
+                >
+                  <input type="hidden" name="canvas" value={c["id"]} />
+                  <input
+                    id="canvas-info-rename-input"
+                    name="name"
+                    value={c["name"]}
+                    maxlength="60"
+                    phx-mounted={Phoenix.LiveView.JS.focus()}
+                    phx-keydown="cancel_rename_canvas"
+                    phx-key="Escape"
+                    aria-label="Canvas name"
+                    class="h-8 min-w-0 flex-1 rounded-lg border border-primary/50 bg-base-200 px-2 text-sm text-base-content focus:outline-none focus:ring-2 focus:ring-primary/35"
+                  />
+                  <.row_button icon="hero-check" label="Save canvas name" type="submit" />
+                  <.row_button
+                    icon="hero-x-mark"
+                    label="Cancel renaming"
+                    event="cancel_rename_canvas"
+                  />
+                </.form>
+              <% else %>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-medium text-base-content" title={c["name"]}>
+                    {c["name"]}
+                    <span
+                      :if={c["id"] == @canvas and length(@canvases) > 1}
+                      class="ml-1 text-xs font-normal text-base-content/45"
+                    >
+                      · in the editor
+                    </span>
+                  </p>
+                  <p class="text-xs text-base-content/50">
+                    {layout_label(Canvases.view(@doc, c["id"]))}
+                  </p>
+                </div>
+
+                <div class="flex shrink-0 items-center">
+                  <UIButton.button
+                    type="button"
+                    id={"canvas-info-edit-" <> c["id"]}
+                    variant="outline"
+                    size="sm"
+                    phx-click="edit_canvas"
+                    phx-value-id={c["id"]}
+                    aria-label={"Edit " <> c["name"] <> " in the editor"}
+                    class="mr-1 gap-1.5"
+                  >
+                    <.icon name="hero-pencil-square" class="size-4" /> Edit
+                  </UIButton.button>
+                  <.row_button
+                    id={"canvas-info-rename-" <> c["id"]}
+                    icon="hero-pencil"
+                    label={"Rename " <> c["name"]}
+                    event="start_rename_canvas"
+                    value={c["id"]}
+                  />
+                  <.row_button
+                    id={"canvas-info-move-up-" <> c["id"]}
+                    placeholder={index == 0}
+                    icon="hero-arrow-up"
+                    label={"Move " <> c["name"] <> " up"}
+                    event="move_canvas"
+                    value={c["id"]}
+                    step="-1"
+                  />
+                  <.row_button
+                    id={"canvas-info-move-down-" <> c["id"]}
+                    placeholder={index == length(@canvases) - 1}
+                    icon="hero-arrow-down"
+                    label={"Move " <> c["name"] <> " down"}
+                    event="move_canvas"
+                    value={c["id"]}
+                    step="1"
+                  />
+                  <.row_button
+                    id={"canvas-info-remove-" <> c["id"]}
+                    placeholder={c["id"] == Canvases.main_id()}
+                    icon="hero-trash"
+                    label={"Remove " <> c["name"]}
+                    event="remove_canvas"
+                    value={c["id"]}
+                    confirm={remove_confirm(c["name"])}
+                    danger
+                  />
+                </div>
+              <% end %>
+            </li>
+          </ul>
+
+          <div
+            :if={length(@canvases) < Canvases.max_canvases()}
+            class="mt-3 flex flex-wrap items-center gap-2"
+          >
+            <span class="text-sm text-base-content/60">Add a canvas:</span>
+            <UIButton.button
+              :for={
+                {mode, label, icon} <- [
+                  {"table", "Table", "hero-table-cells"},
+                  {"bento", "Bento board", "hero-squares-2x2"},
+                  {"image", "Image board", "hero-photo"}
+                ]
+              }
+              type="button"
+              id={"canvas-info-add-" <> mode}
+              variant="outline"
+              size="sm"
+              phx-click="add_canvas"
+              phx-value-mode={mode}
+              class="gap-1.5"
+            >
+              <.icon name={icon} class="size-4" /> {label}
+            </UIButton.button>
+          </div>
+        </.section>
+
         <.section
           id="canvas-info-agent"
           title="Agent"
@@ -208,6 +347,55 @@ defmodule PscWeb.WorkspaceLive.InfoPanel do
     </div>
     """
   end
+
+  attr :id, :string, default: nil
+  attr :icon, :string, required: true
+  attr :label, :string, required: true
+  attr :type, :string, default: "button"
+  attr :event, :string, default: nil
+  attr :value, :string, default: nil
+  attr :step, :string, default: nil
+  attr :confirm, :string, default: nil
+  attr :danger, :boolean, default: false
+
+  attr :placeholder, :boolean,
+    default: false,
+    doc: "keeps the button's slot empty, so the rows' buttons line up"
+
+  defp row_button(%{placeholder: true} = assigns) do
+    ~H"""
+    <span class="inline-block size-8" aria-hidden="true"></span>
+    """
+  end
+
+  defp row_button(assigns) do
+    ~H"""
+    <button
+      type={@type}
+      id={@id}
+      phx-click={@event}
+      phx-value-id={@value}
+      phx-value-step={@step}
+      data-confirm={@confirm}
+      aria-label={@label}
+      title={@label}
+      class={[
+        "inline-flex size-8 items-center justify-center rounded-lg hover:bg-base-content/5",
+        @danger && "text-error/80 hover:text-error",
+        !@danger && "text-base-content/60 hover:text-base-content"
+      ]}
+    >
+      <.icon name={@icon} class="size-4" />
+    </button>
+    """
+  end
+
+  defp remove_confirm(name),
+    do:
+      "Remove \"#{name}\" and everything on it? You can still load an earlier version from History."
+
+  defp canvases_hint(1), do: "1 canvas"
+  defp canvases_hint(count), do: "#{count} canvases"
 
   defp fulcrums_hint(cells) do
     count = length(Fulcrums.list(cells))

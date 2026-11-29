@@ -10,9 +10,13 @@ export default {
       this.el.value = initialValue
     }
 
-    this.handleEvent('cell_updated', ({ cell_key, field, new_value, from_user_id }) => {
+    // The editor pane this input is on (two panes can show the editor).
+    const board = () => this.el.closest("[data-board-pane]")?.dataset || {}
+
+    this.handleEvent('cell_updated', ({ canvas, cell_key, field, new_value, from_user_id }) => {
       // Only act on updates that target this input (coerce to string for robust matching)
       if (String(cell_key) !== this.cellKey || String(field) !== this.field) return
+      if (canvas !== undefined && canvas !== board().boardCanvas) return
 
       const isServerResync = from_user_id === -1
       // If the change came from the same user and the input is focused, skip to avoid clobbering
@@ -38,7 +42,8 @@ export default {
         this.pushEvent('update_cell', {
           cell_key: this.cellKey,
           field: this.field,
-          value: val
+          value: val,
+          board_pane: board().boardPane
         })
       }, DEBOUNCE_MS)
     })

@@ -38,15 +38,27 @@ defmodule PscWeb.WorkspaceLive.Editor.Operations do
   that no longer exists falls back to the first one.
   """
   def assign_doc(socket, doc) do
-    canvas = socket.assigns[:canvas] || Canvases.main_id()
-    canvas = if Canvases.exists?(doc, canvas), do: canvas, else: Canvases.main_id()
+    canvas = existing(doc, socket.assigns[:canvas])
+
+    # The other editor pane's canvas (`Editor.Panes`) falls back the same way.
+    socket =
+      if socket.assigns[:beside_canvas],
+        do: assign(socket, :beside_canvas, existing(doc, socket.assigns.beside_canvas)),
+        else: socket
 
     socket
     |> assign(:doc, doc)
     |> assign(:canvas, canvas)
     |> assign(:canvases, Canvases.list(doc))
-    |> assign(:cells, Canvases.view(doc, canvas, WorkspaceCRDT.workspace_shared_keys()))
+    |> assign(:cells, Canvases.view(doc, canvas, shared_keys()))
   end
+
+  defp existing(doc, canvas) do
+    if canvas && Canvases.exists?(doc, canvas), do: canvas, else: Canvases.main_id()
+  end
+
+  @doc "The workspace-wide keys every canvas's view carries."
+  def shared_keys, do: WorkspaceCRDT.workspace_shared_keys()
 
   @doc """
   Tags a board operation with the active canvas. The first canvas's operations
@@ -127,15 +139,19 @@ defmodule PscWeb.WorkspaceLive.Editor.Operations do
   # re-render does not change them; only what is pushed does. A restore
   # replaces every value at once, so each field is pushed, with `-1` marking a
   # resync rather than somebody's edit (see `Editor.Notes` for the note).
+  #
+  # Every canvas on screen is pushed (two with the editor in both panes), each
+  # tagged with its id so a hook only takes its own board's values.
   def push_cells_resync(socket) do
-    cells = socket.assigns.cells
-
-    for key <- Structure.cell_keys(cells),
+    for canvas <- PscWeb.WorkspaceLive.Editor.Panes.shown(socket.assigns),
+        cells = Canvases.view(socket.assigns.doc, canvas, shared_keys()),
+        key <- Structure.cell_keys(cells),
         cell = Structure.cell(cells, key),
         field <- Structure.field_names(cell),
         reduce: socket do
       socket ->
         push_event(socket, "cell_updated", %{
+          canvas: canvas,
           cell_key: key,
           field: field,
           new_value: cell[field] || "",

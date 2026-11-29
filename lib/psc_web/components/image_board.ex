@@ -83,6 +83,7 @@ defmodule PscWeb.Components.ImageBoard do
   attr :cells, :map, required: true
   attr :can_edit?, :boolean, default: true
   attr :id_prefix, :string, default: "image-backdrop"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with the form"
 
   def backdrop_controls(assigns) do
     backdrop = Structure.backdrop(assigns.cells)
@@ -97,6 +98,7 @@ defmodule PscWeb.Components.ImageBoard do
     ~H"""
     <form
       id={@id_prefix <> "-form"}
+      phx-value-board_pane={@board_pane}
       phx-change="set_backdrop"
       class="flex min-w-0 flex-wrap items-center gap-1.5"
     >
@@ -165,6 +167,7 @@ defmodule PscWeb.Components.ImageBoard do
   attr :cells, :map, required: true
   # A nil id (a read-only preview) also drops the hook and the cell ids.
   attr :board_id, :any, required: true
+  attr :ids, :string, default: "", doc: "prefix for the cell ids (a second editor pane)"
   attr :class, :any, default: nil
 
   slot :cell, required: true
@@ -207,8 +210,9 @@ defmodule PscWeb.Components.ImageBoard do
 
       <div
         :for={card <- @cards}
-        id={@board_id && "image-cell-" <> card.key}
+        id={@board_id && @ids <> "image-cell-" <> card.key}
         data-image-cell
+        data-cell-key={card.key}
         data-image-size={Structure.image_size_label(card.w, card.h)}
         title={"Cell placement: #{Structure.image_size_label(card.w, card.h)} of the picture"}
         class="image-cell absolute"

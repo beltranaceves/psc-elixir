@@ -76,6 +76,7 @@ defmodule PscWeb.Components.Hint do
   attr :params, :map, default: %{}
   attr :disabled, :boolean, default: false
   attr :class, :any, default: nil
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with the form"
 
   attr :placeholder, :string, default: "Tooltip: what this means or how to fill it in"
 
@@ -83,7 +84,13 @@ defmodule PscWeb.Components.Hint do
     assigns = assign(assigns, :max, Structure.max_hint())
 
     ~H"""
-    <.form for={%{}} id={@id} phx-change={@event} class={["min-w-0", @class]}>
+    <.form
+      for={%{}}
+      id={@id}
+      phx-change={@event}
+      phx-value-board_pane={@board_pane}
+      class={["min-w-0", @class]}
+    >
       <input :for={{name, value} <- @params} type="hidden" name={name} value={value} />
       <label class="flex items-start gap-1 text-base-content/45">
         <.icon name="hero-information-circle" class="mt-1 size-3.5 shrink-0" />

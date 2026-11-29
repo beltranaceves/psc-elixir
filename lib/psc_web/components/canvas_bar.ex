@@ -9,6 +9,8 @@ defmodule PscWeb.Components.CanvasBar do
   attr :renaming, :string, default: nil
   attr :max, :integer, default: Canvases.max_canvases()
   attr :editable, :boolean, default: true
+  attr :id_prefix, :string, default: "", doc: "for a second bar on the page"
+  attr :class, :any, default: "flex shrink-0 flex-wrap items-center gap-1 px-2 pb-1 sm:px-0"
 
   attr :remove_note, :string,
     default: "",
@@ -17,7 +19,9 @@ defmodule PscWeb.Components.CanvasBar do
   @doc """
   The canvas tabs above a board, in the workspace editor and the template
   designer. With one canvas only the button that adds a second is shown, so the
-  page looks as it did before canvases existed.
+  page looks as it did before canvases existed. With `editable={false}` (the
+  workspace editor, which manages its canvases in the Info tab) the bar only
+  switches canvases and is absent with a single one.
 
   Events: `select_canvas`, `add_canvas` (`mode`), `start_rename_canvas`,
   `rename_canvas` (`canvas`, `name`), `cancel_rename_canvas`, `move_canvas`
@@ -28,13 +32,14 @@ defmodule PscWeb.Components.CanvasBar do
 
     ~H"""
     <div
-      id="canvas-bar"
+      :if={@editable or @count > 1}
+      id={@id_prefix <> "canvas-bar"}
       role="tablist"
       aria-label="Canvases"
-      class="flex shrink-0 flex-wrap items-center gap-1 px-2 pb-1 sm:px-0"
+      class={@class}
     >
       <%= for {s, index} <- Enum.with_index(@canvases) do %>
-        <%= if @renaming == s["id"] do %>
+        <%= if @editable and @renaming == s["id"] do %>
           <.form
             for={%{}}
             id="canvas-bar-rename-form"
@@ -74,7 +79,7 @@ defmodule PscWeb.Components.CanvasBar do
             <button
               type="button"
               role="tab"
-              id={"canvas-bar-tab-#{s["id"]}"}
+              id={@id_prefix <> "canvas-bar-tab-#{s["id"]}"}
               aria-selected={to_string(s["id"] == @canvas)}
               phx-click="select_canvas"
               phx-value-id={s["id"]}

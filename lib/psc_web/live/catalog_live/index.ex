@@ -238,7 +238,7 @@ defmodule PscWeb.CatalogLive.Index do
 
             <div>
               <dt class="text-xs uppercase tracking-wide text-base-content/45">
-                {PscWeb.Components.TemplatePreview.structure_label(@open_template.layout_map)}
+                Canvas
               </dt>
 
               <dd class="text-base-content">
@@ -273,9 +273,7 @@ defmodule PscWeb.CatalogLive.Index do
           designer's sections, in the designer's order, so the modal and the
           designer tell the same story about the same template. --%>
           <div class="flex min-w-0 flex-col gap-5">
-            <.preview_section title={
-              PscWeb.Components.TemplatePreview.structure_label(@open_template.layout_map)
-            }>
+            <.preview_section title="Canvas">
               <.grid_preview layout_map={@open_template.layout_map} />
             </.preview_section>
 

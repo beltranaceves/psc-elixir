@@ -533,7 +533,15 @@ html[data-canvas-thumbs] #canvas-tabs[data-split="false"] [role="tab"][aria-sele
   /* The cards that fill a pane share its tighter corners, so the outline and
      the card stay concentric. Single view keeps their own radius. */
   #canvas-tabpanel[data-split="true"]
-    :is(#canvas-grid, #canvas-bento, #canvas-image, #canvas-agent-panel) {
+    :is(
+      #canvas-grid,
+      #canvas-bento,
+      #canvas-image,
+      #beside-canvas-grid,
+      #beside-canvas-bento,
+      #beside-canvas-image,
+      #canvas-agent-panel
+    ) {
     border-radius: 0.5rem;
   }
 
@@ -807,21 +815,21 @@ html[data-canvas-thumbs] #canvas-tabs[data-split="false"] [role="tab"][aria-sele
   /* The panel owns the outer frame (rounded, one clean CSS border); the table
      only draws the inner grid lines so the rounded corners are not doubled up
      with square cell borders. */
-  #canvas-grid thead tr > *:first-child,
-  #canvas-grid tbody tr > *:first-child {
+  :is(#canvas-grid, #beside-canvas-grid) thead tr > *:first-child,
+  :is(#canvas-grid, #beside-canvas-grid) tbody tr > *:first-child {
     border-left-width: 0;
   }
 
-  #canvas-grid thead tr > *:last-child,
-  #canvas-grid tbody tr > *:last-child {
+  :is(#canvas-grid, #beside-canvas-grid) thead tr > *:last-child,
+  :is(#canvas-grid, #beside-canvas-grid) tbody tr > *:last-child {
     border-right-width: 0;
   }
 
-  #canvas-grid thead tr > * {
+  :is(#canvas-grid, #beside-canvas-grid) thead tr > * {
     border-top-width: 0;
   }
 
-  #canvas-grid tbody tr:last-child > * {
+  :is(#canvas-grid, #beside-canvas-grid) tbody tr:last-child > * {
     border-bottom-width: 0;
   }
 

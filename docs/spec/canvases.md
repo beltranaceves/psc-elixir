@@ -62,15 +62,44 @@ the user's data. Nothing migrates rows; this layer can go once no `$sheets` is l
   `rename_canvas`, `cancel_rename_canvas`, `move_canvas`, `remove_canvas`).
 - Designer: `@layout_doc` is saved, `@layout_map` is the active canvas's view;
   `update_layout/2` writes the view back.
-- Both render `PscWeb.Components.CanvasBar` (in the editor panel, so it follows the editor
-  into either pane of split view). New boards: `Canvas.empty_canvas_board/1` (workspace)
-  and the designer's `empty_layout_map/1` without notes.
+- Both render `PscWeb.Components.CanvasBar`. In the designer it sits above the board and
+  also adds, renames, moves and removes canvases. In the workspace editor it is part of
+  the board's toolbar, left of Edit structure / Edit layout (`canvases` / `canvas` attrs
+  on the board), and only switches (`editable={false}`, hidden with one canvas); the Info tab's Canvases section manages them with the same events,
+  and its Edit button (`edit_canvas`) opens a canvas in the editor with structure
+  editing on. New boards: `Canvas.empty_canvas_board/1` (workspace) and the designer's
+  `empty_layout_map/1` without notes.
 - `Canvas.instantiate_template/3` copies every canvas with its name and order.
 
 Test hooks: `#canvas-bar`, `#canvas-bar-tab-<id>`, `#canvas-bar-add`,
 `#canvas-bar-add-<mode>`, `#canvas-bar-menu-<id>`, `#canvas-bar-rename`,
 `#canvas-bar-rename-form`, `#canvas-bar-rename-input`, `#canvas-bar-move-left`,
-`#canvas-bar-move-right`, `#canvas-bar-remove`.
+`#canvas-bar-move-right`, `#canvas-bar-remove` (designer); Info tab:
+`#canvas-info-canvases`, `#canvas-info-canvas-<id>`, `#canvas-info-add-<mode>`,
+`#canvas-info-edit-<id>`, `#canvas-info-rename-<id>`, `#canvas-info-rename-form`, `#canvas-info-rename-input`,
+`#canvas-info-move-up-<id>`, `#canvas-info-move-down-<id>`, `#canvas-info-remove-<id>`.
+
+## Two canvases side by side
+
+Split view can show the Editor tab in both panes (`Tabs.dual?/1`); each pane picks its
+own canvas in its bar, and opening the second one shows the next canvas. The header
+strip's L and R thumbs then share the Editor tab, half each.
+
+- `Editor.Panes` holds the state: `@canvas` / `@cells` stay the *active* canvas that
+  every board feature reads and writes, `@editor_pane` is the pane it is in, and
+  `@beside_canvas` / `@beside_edit_structure?` belong to the other pane. An event from
+  the other pane swaps them first, and closes the open pickers.
+- Events say their pane with `board_pane`: the LiveSocket's `metadata` adds it to
+  clicks, keys and focus changes inside `[data-board-pane]`, board forms carry
+  `phx-value-board_pane`, and the board hooks add it to their pushes. `focus_pane`
+  activates a pane too.
+- The left panel (`#canvas-panel-editor`) keeps the plain ids; the right one
+  (`#canvas-panel-editor-beside`) renders the same components with the `beside-`
+  prefix (`attr :ids`, `BoardIds.bid/2`), e.g. `#beside-canvas-grid`,
+  `#beside-canvas-bar-tab-<id>`. Hooks read cell keys from `data-cell-key`, not ids.
+- `cell_updated` carries its `canvas`, and `field_rendered` the `pane` that asked, so
+  two boards with the same cell keys never take each other's values. Typing in one pane
+  echoes to the other when both show the same canvas.
 
 ## Not canvas-aware yet
 

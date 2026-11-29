@@ -11,7 +11,9 @@
 // Split view (desktop) shows two panes: `primary` (L) on the left, `split` (R)
 // on the right. The layout rules mirror `PscWeb.WorkspaceLive.Tabs.place/4`:
 // a tab is in at most one pane, and moving a pane onto the tab the other pane
-// shows swaps them.
+// shows swaps them. The editor is the exception: both panes can show it, each
+// with its own canvas. The server renders the second board as its own panel
+// (`data-beside`), and the two thumbs share the Editor tab, half each.
 //
 // The header strip has one thumb per pane behind the tab that pane shows. A
 // click on a tab moves the focused pane's thumb there (the phone's bottom bar
@@ -25,6 +27,8 @@ const SPLIT_MIN = 25
 const SPLIT_MAX = 75
 const DRAG_THRESHOLD = 4
 const PANES = ["primary", "split"]
+// Tabs both panes may show at once (`Tabs.dual?/1`).
+const DUAL = new Set(["editor"])
 
 // A switch the server has not confirmed yet is dropped after this long, so a
 // rejected switch does not pin the layout.
@@ -38,6 +42,7 @@ export default {
     this.handlePointerDown = event => this.onPointerDown(event)
     this.handleStripPointerDown = event => this.onStripPointerDown(event)
     this.handleKeydown = event => this.onKeydown(event)
+    this.handleFocusIn = event => this.onFocusIn(event)
     this.handleResize = () => this.positionThumbs()
 
     // Delegated: the tab buttons live in the header strip and in the bottom
@@ -47,6 +52,7 @@ export default {
     document.addEventListener("pointerdown", this.handleStripPointerDown)
     document.addEventListener("keydown", this.handleKeydown)
     this.el.addEventListener("pointerdown", this.handlePointerDown)
+    this.el.addEventListener("focusin", this.handleFocusIn)
     window.addEventListener("resize", this.handleResize)
 
     // A patch that was already on its way when the tab was clicked can reset
@@ -165,7 +171,16 @@ export default {
     const divider = event.target.closest("#canvas-split-divider")
     if (divider) return this.startDividerDrag(event, divider)
 
-    const pane = event.target.closest("[data-pane]")?.dataset.pane
+    this.focusPaneOf(event.target)
+  },
+
+  // Tabbing into a pane does the same.
+  onFocusIn(event) {
+    this.focusPaneOf(event.target)
+  },
+
+  focusPaneOf(target) {
+    const pane = target.closest("[data-pane]")?.dataset.pane
     if (!pane || !this.state().split || pane === this.focus) return
 
     this.setFocus(pane)
@@ -337,9 +352,17 @@ export default {
     const root = document.documentElement
     let placed = false
 
+    // Both panes on one tab (the editor): each thumb takes half of it.
+    const {primary, split} = this.state()
+    const shared = split && primary === split
+
     for (const pane of PANES) {
-      const box = this.thumbBox(pane)
+      let box = this.thumbBox(pane)
       if (!box) continue
+      if (shared) {
+        const half = box.width / 2
+        box = {x: pane === "primary" ? box.x : box.x + half, width: half}
+      }
       root.style.setProperty(`--canvas-thumb-${pane}-x`, `${box.x}px`)
       root.style.setProperty(`--canvas-thumb-${pane}-w`, `${box.width}px`)
       placed = true
@@ -356,7 +379,10 @@ export default {
     this.el.dataset.focusPane = focus
 
     for (const panel of document.querySelectorAll(`[id^="${PANEL_PREFIX}"]`)) {
-      const pane = paneOf(panel.id.slice(PANEL_PREFIX.length))
+      // The second editor board is only there while both panes show the editor.
+      const pane = panel.dataset.beside
+        ? split && primary === split && DUAL.has(split) ? "split" : null
+        : paneOf(panel.id.slice(PANEL_PREFIX.length))
       panel.classList.toggle("hidden", !pane)
       if (pane) {
         if (panel.dataset.pane !== pane) panel.dataset.pane = pane
@@ -374,7 +400,7 @@ export default {
       } else {
         // The header strip: the focused pane's tab, plus the pane of each open tab.
         button.setAttribute("aria-selected", String(tab === (focus === "split" && split ? split : primary)))
-        const badge = split ? {primary: "L", split: "R"}[paneOf(tab)] : null
+        const badge = !split ? null : tab === primary && tab === split ? "LR" : {primary: "L", split: "R"}[paneOf(tab)]
         if (badge) button.dataset.paneBadge = badge
         else button.removeAttribute("data-pane-badge")
       }
@@ -386,8 +412,9 @@ export default {
 
 function place({primary, split}, pane, tab) {
   if (!split) return {primary: tab, split: null}
-  if (pane === "split") return tab === primary ? {primary: split, split: tab} : {primary, split: tab}
-  return tab === split ? {primary: tab, split: primary} : {primary: tab, split}
+  const swap = !DUAL.has(tab)
+  if (pane === "split") return swap && tab === primary ? {primary: split, split: tab} : {primary, split: tab}
+  return swap && tab === split ? {primary: tab, split: primary} : {primary: tab, split}
 }
 
 // Keeps a drag going when the pointer leaves the element. It throws for a

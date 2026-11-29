@@ -378,19 +378,6 @@ defmodule PscWeb.Components.TemplatePreview do
   defp plural(1, word), do: "1 #{word}"
   defp plural(count, word), do: "#{count} #{word}s"
 
-  @doc """
-  What the structure section is called: a grid, a board or a picture.
-  """
-  def structure_label(lm) do
-    lm = lm || %{}
-
-    cond do
-      Structure.image?(lm) -> "Picture"
-      Structure.bento?(lm) -> "Board"
-      true -> "Grid"
-    end
-  end
-
   # A bento card's surface is its `background` token and its outline the
   # `accent` token, exactly as the canvas draws it. One fill utility only: two
   # backgrounds would let the stylesheet order, not the token, decide.

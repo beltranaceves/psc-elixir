@@ -57,8 +57,18 @@ import "./ui/components/toast.js";
 import "./ui/components/toast-flash.js";
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
+// With the editor in both split panes, the server must know which pane (and so
+// which canvas) an event came from. Clicks, keys and focus changes inside a
+// pane carry it; forms send it as phx-value-board_pane and the board hooks add
+// it themselves (see `PscWeb.WorkspaceLive.Editor.Panes`).
+const boardPane = (_event, el) => {
+  const pane = el?.closest?.("[data-board-pane]")?.dataset.boardPane
+  return pane ? {board_pane: pane} : {}
+}
+
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
+  metadata: {click: boardPane, keydown: boardPane, keyup: boardPane, blur: boardPane, focus: boardPane},
   params: backpexParams({_csrf_token: csrfToken}),
   hooks: {...colocatedHooks, CellHook, MarkdownField, CellFocus, CanvasExport, CanvasTabs, DismissPicker, CanvasAgent, DetailsState, ModelSuggestions, ProviderSelect, BentoBoard, ImageBoard, MarkdownEditorHook, SaladUI: SaladUI.SaladUIHook, ...BackpexHooks},
 })

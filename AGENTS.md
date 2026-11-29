@@ -113,7 +113,13 @@ SaladUI components (`lib/psc_web/components/ui/`), `Req` for HTTP.
   `#fulcrums-save`, `#fulcrum-mode-<mode>` and the editor's `#<id>-add` / `#<id>-<fulcrum>`.
   The canvas bar adds `#canvas-bar`, `#canvas-bar-tab-<id>`, `#canvas-bar-add` /
   `#canvas-bar-add-<mode>` and the menu's `#canvas-bar-rename*`, `#canvas-bar-move-left` /
-  `-right` and `#canvas-bar-remove`.
+  `-right` and `#canvas-bar-remove` (the designer's; the workspace editor's bar only
+  switches). The workspace Info tab manages canvases with `#canvas-info-canvases`,
+  `#canvas-info-canvas-<id>`, `#canvas-info-add-<mode>`, `#canvas-info-edit-<id>`,
+  `#canvas-info-rename-<id>` / `-form` / `-input`, `#canvas-info-move-up-<id>` /
+  `-down-<id>` and `#canvas-info-remove-<id>`. With the editor in both split panes, the
+  right pane is `#canvas-panel-editor-beside` and its board's ids carry the `beside-`
+  prefix (`#beside-canvas-grid`, `#beside-canvas-bar-tab-<id>`, …).
 
 ## Code conventions (the essentials)
 

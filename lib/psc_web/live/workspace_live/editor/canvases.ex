@@ -16,6 +16,7 @@ defmodule PscWeb.WorkspaceLive.Editor.Canvases do
 
   alias Psc.Canvas
   alias Psc.Canvas.Canvases
+  alias PscWeb.WorkspaceLive.Editor.Panes
 
   @modes ~w(table bento image)
 
@@ -28,6 +29,20 @@ defmodule PscWeb.WorkspaceLive.Editor.Canvases do
 
   def handle_event("select_canvas", %{"id" => id}, socket) do
     {:halt, select(socket, id)}
+  end
+
+  # The Info tab's Edit button: that canvas, in the editor, with its structure
+  # editing on. The URL names only the tab, so split view stays as it was.
+  def handle_event("edit_canvas", %{"id" => id}, socket) do
+    if Canvases.exists?(socket.assigns.doc, id) do
+      {:halt,
+       socket
+       |> select(id)
+       |> assign(:edit_structure?, true)
+       |> push_patch(to: ~p"/canvas/#{socket.assigns.canvas_id}?tab=editor", replace: true)}
+    else
+      {:halt, socket}
+    end
   end
 
   def handle_event("add_canvas", %{"mode" => mode}, socket) when mode in @modes do
@@ -72,12 +87,12 @@ defmodule PscWeb.WorkspaceLive.Editor.Canvases do
   end
 
   def handle_event("remove_canvas", %{"id" => id}, socket) do
-    shown = socket.assigns.canvas
+    shown = Panes.shown(socket.assigns)
     socket = process_operation(socket, %{"type" => "remove_canvas", "id" => id})
 
-    # Removing the canvas on screen falls back to the first one (`assign_doc/2`),
+    # Removing a canvas on screen falls back to the first one (`assign_doc/2`),
     # whose fields the client hooks have not seen yet.
-    if socket.assigns.canvas != shown,
+    if Panes.shown(socket.assigns) != shown,
       do: {:halt, push_cells_resync(socket)},
       else: {:halt, socket}
   end

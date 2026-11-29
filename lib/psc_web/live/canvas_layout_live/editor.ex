@@ -1016,10 +1016,6 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
   defp notes_count_hint(1), do: "1 note"
   defp notes_count_hint(count), do: "#{count} notes"
 
-  defp grid_title(:bento), do: "Board"
-  defp grid_title(:image), do: "Picture"
-  defp grid_title(_mode), do: "Grid"
-
   defp grid_hint(%{"layout_mode" => "bento"} = lm) do
     case length(Structure.cards(lm)) do
       0 -> "No cards yet"
@@ -1517,7 +1513,7 @@ defmodule PscWeb.CanvasLayoutLive.Editor do
 
           <.section
             id="template-grid"
-            title={grid_title(@mode)}
+            title="Canvas"
             hint={grid_hint(@layout_map)}
             open
           >

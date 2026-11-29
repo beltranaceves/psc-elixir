@@ -140,7 +140,7 @@ defmodule PscWeb.CatalogLiveTest do
       open_modal(lv, template)
 
       # The sections the designer has, in the designer's order.
-      assert has_element?(lv, "#catalog-template-dialog section h4", "Grid")
+      assert has_element?(lv, "#catalog-template-dialog section h4", "Canvas")
       assert has_element?(lv, "#catalog-template-dialog section h4", "Scratchpad")
       assert has_element?(lv, "#catalog-template-dialog section h4", "Analysis")
       assert has_element?(lv, "#catalog-template-dialog section h4", "Agent")
@@ -158,7 +158,7 @@ defmodule PscWeb.CatalogLiveTest do
 
       open_modal(lv, template)
 
-      assert has_element?(lv, "#catalog-template-dialog section h4", "Grid")
+      assert has_element?(lv, "#catalog-template-dialog section h4", "Canvas")
       refute has_element?(lv, "#catalog-template-dialog section h4", "Notes")
       refute has_element?(lv, "#catalog-template-dialog section h4", "Scratchpad")
     end

@@ -16,6 +16,8 @@ defmodule PscWeb.WorkspaceLive.Bento do
 
   use Phoenix.Component
 
+  import PscWeb.WorkspaceLive.BoardIds, only: [bid: 2]
+
   import PscWeb.CoreComponents, only: [icon: 1]
   import PscWeb.WorkspaceLive.CellColors, only: [colors_button: 1, colors_panel: 1]
 
@@ -37,6 +39,11 @@ defmodule PscWeb.WorkspaceLive.Bento do
   # Cell key to the colours of the highlighted fulcrums that include it.
   attr :highlights, :map, default: %{}
 
+  attr :canvases, :list, default: [], doc: "the workspace's canvases, for the tabs in the toolbar"
+  attr :canvas, :string, default: nil, doc: "the canvas this board shows"
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane, sent with each form"
+
   def board(assigns) do
     bounds = Structure.bounds(assigns.cells)
 
@@ -51,7 +58,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
 
     ~H"""
     <div
-      id={!@read_only? && "canvas-bento"}
+      id={bid(@ids, !@read_only? && "canvas-bento")}
       class={
         [
           "flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl border border-base-content/20 bg-base-200",
@@ -66,10 +73,20 @@ defmodule PscWeb.WorkspaceLive.Bento do
         :if={!@read_only?}
         class="flex shrink-0 flex-wrap items-center gap-2 border-b border-base-content/10 px-3 py-2"
       >
+        <%!-- The workspace's canvases, at the start of the toolbar. Absent
+        with a single canvas. --%>
+        <PscWeb.Components.CanvasBar.canvas_bar
+          :if={@canvases != []}
+          canvases={@canvases}
+          canvas={@canvas}
+          editable={false}
+          id_prefix={@ids}
+          class="flex min-w-0 flex-wrap items-center gap-1"
+        />
         <div class="ml-auto flex items-center gap-2">
           <button
             type="button"
-            id="edit-layout-toggle"
+            id={@ids <> "edit-layout-toggle"}
             phx-click="toggle_structure"
             aria-pressed={to_string(@edit_structure?)}
             class={[
@@ -88,14 +105,18 @@ defmodule PscWeb.WorkspaceLive.Bento do
           it by accident. --%>
           <%= if @edit_structure? do %>
             <div
-              id="bento-size"
+              id={@ids <> "bento-size"}
               class="inline-flex h-8 items-center gap-1 text-xs tabular-nums text-base-content/60"
             >
               <.icon name="hero-table-cells" class="size-4 shrink-0" />
-              <form id="bento-columns-form" phx-change="set_bento_columns">
+              <form
+                phx-value-board_pane={@board_pane}
+                id={@ids <> "bento-columns-form"}
+                phx-change="set_bento_columns"
+              >
                 <input
                   type="number"
-                  id="bento-columns-input"
+                  id={@ids <> "bento-columns-input"}
                   name="value"
                   value={@columns}
                   min={@column_range.first}
@@ -109,10 +130,14 @@ defmodule PscWeb.WorkspaceLive.Bento do
                 />
               </form>
               <span aria-hidden="true" class="text-sm text-base-content/50">×</span>
-              <form id="bento-rows-form" phx-change="set_bento_rows">
+              <form
+                phx-value-board_pane={@board_pane}
+                id={@ids <> "bento-rows-form"}
+                phx-change="set_bento_rows"
+              >
                 <input
                   type="number"
-                  id="bento-rows-input"
+                  id={@ids <> "bento-rows-input"}
                   name="value"
                   value={@rows}
                   min={@min_rows}
@@ -128,7 +153,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
             </div>
           <% else %>
             <span
-              id="bento-size"
+              id={@ids <> "bento-size"}
               class="inline-flex h-8 items-center gap-1.5 rounded-md border border-base-content/10 px-2.5 text-xs tabular-nums text-base-content/50"
               title={"Board grid: #{@columns} × #{@rows} (columns × rows)"}
               aria-label={"Board grid: #{@columns} by #{@rows} rows"}
@@ -140,7 +165,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
           <UIButton.button
             :if={@edit_structure?}
             type="button"
-            id="add-card-button"
+            id={@ids <> "add-card-button"}
             variant="outline"
             size="sm"
             phx-click="add_card"
@@ -153,7 +178,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
       <div class="canvas-bento-scroll min-h-0 flex-1 overflow-auto p-3 lg:flex-none lg:overflow-visible">
         <%= if @cards == [] do %>
           <div
-            id={!@read_only? && "bento-empty"}
+            id={bid(@ids, !@read_only? && "bento-empty")}
             class="flex min-h-0 h-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-base-content/20 p-8 text-center"
           >
             <.icon name="hero-squares-plus" class="size-8 text-base-content/30" />
@@ -162,7 +187,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
             <UIButton.button
               :if={!@read_only?}
               type="button"
-              id="empty-add-card"
+              id={@ids <> "empty-add-card"}
               variant="outline"
               size="sm"
               phx-click="add_card"
@@ -172,7 +197,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
           </div>
         <% else %>
           <div
-            id={!@read_only? && "bento-board"}
+            id={bid(@ids, !@read_only? && "bento-board")}
             phx-hook={!@read_only? && "BentoBoard"}
             data-columns={Structure.columns(@cells)}
             data-max-columns={Structure.column_range().last}
@@ -183,13 +208,17 @@ defmodule PscWeb.WorkspaceLive.Bento do
           >
             <div
               :for={card <- @cards}
-              id={!@read_only? && "bento-card-#{card.key}"}
+              id={bid(@ids, !@read_only? && "bento-card-#{card.key}")}
+              data-bento-card
+              data-cell-key={card.key}
               class="bento-card relative min-h-0 rounded-lg"
               style={Structure.placement_style(card)}
               data-bento-size={Structure.size_label(card.w, card.h)}
               title={"Card grid: #{Structure.size_label(card.w, card.h)} (columns × rows)"}
             >
               <Cell.card
+                ids={@ids}
+                board_pane={@board_pane}
                 cell_key={card.key}
                 highlight={@highlights[card.key]}
                 joins={Structure.joined_sides(@cells, @highlights, card.key)}
@@ -209,11 +238,13 @@ defmodule PscWeb.WorkspaceLive.Bento do
 
               <div
                 :if={@colors_picker == card.key}
-                id={"cell-colors-panel-" <> card.key}
+                id={bid(@ids, "cell-colors-panel-" <> card.key)}
                 data-color-picker
                 class="absolute left-1 top-11 z-40 rounded-md border border-base-content/10 bg-base-100 p-2 shadow-lg sm:left-auto sm:right-1 sm:top-9"
               >
                 <.colors_panel
+                  ids={@ids}
+                  board_pane={@board_pane}
                   cell_key={card.key}
                   background={Map.get(@cells, card.key, %{})["background"]}
                   outline={card.accent}
@@ -226,7 +257,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
                 <div class="absolute left-1 top-1 z-20 flex items-center gap-1 rounded-md bg-base-100/90 p-0.5 shadow-sm sm:left-auto sm:right-1">
                   <%!-- The card's real grid: width × height in columns and rows. --%>
                   <span
-                    id={"bento-size-" <> card.key}
+                    id={bid(@ids, "bento-size-" <> card.key)}
                     class="px-1 text-[0.65rem] tabular-nums text-base-content/50"
                     aria-label={
                       "Card grid: #{Structure.size_label(card.w, card.h)} columns by rows"
@@ -238,7 +269,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
                   <button
                     type="button"
                     data-bento-drag
-                    id={"bento-move-" <> card.key}
+                    id={bid(@ids, "bento-move-" <> card.key)}
                     phx-keydown="nudge_card"
                     phx-value-cell_key={card.key}
                     class="inline-flex size-8 cursor-move touch-none items-center justify-center rounded text-base-content/60 hover:bg-base-content/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:size-6"
@@ -249,6 +280,8 @@ defmodule PscWeb.WorkspaceLive.Bento do
                   </button>
 
                   <.colors_button
+                    ids={@ids}
+                    board_pane={@board_pane}
                     cell_key={card.key}
                     background={Map.get(@cells, card.key, %{})["background"]}
                     outline={card.accent}
@@ -257,7 +290,7 @@ defmodule PscWeb.WorkspaceLive.Bento do
 
                   <button
                     type="button"
-                    id={"remove-card-" <> card.key}
+                    id={bid(@ids, "remove-card-" <> card.key)}
                     phx-click="request_remove_card"
                     phx-value-cell_key={card.key}
                     class="inline-flex size-8 items-center justify-center rounded border border-error/40 text-error transition-colors hover:bg-error/10 sm:size-6"

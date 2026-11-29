@@ -22,6 +22,13 @@ const KEY_DELTAS = {
 }
 
 export default {
+  // The editor pane this board is in, sent with every push (two panes can
+  // show the editor, each with its own canvas).
+  boardPane() {
+    const pane = this.el.closest("[data-board-pane]")?.dataset.boardPane
+    return pane ? {board_pane: pane} : {}
+  },
+
   mounted() {
     this.cell = null
     this.mode = null
@@ -119,12 +126,12 @@ export default {
 
     if (!pushes) return
 
-    const cellKey = cell.id.replace("image-cell-", "")
+    const cellKey = cell.dataset.cellKey
 
     if (mode === "move") {
-      this.pushEvent("move_card", { cell_key: cellKey, x: placement.x, y: placement.y })
+      this.pushEvent("move_card", { cell_key: cellKey, x: placement.x, y: placement.y, ...this.boardPane() })
     } else {
-      this.pushEvent("resize_card", { cell_key: cellKey, w: placement.w, h: placement.h })
+      this.pushEvent("resize_card", { cell_key: cellKey, w: placement.w, h: placement.h, ...this.boardPane() })
     }
   },
 
@@ -151,7 +158,8 @@ export default {
     event.stopPropagation()
 
     this.pushEvent("resize_card", {
-      cell_key: cell.id.replace("image-cell-", ""),
+      ...this.boardPane(),
+      cell_key: cell.dataset.cellKey,
       w: clamp(placement.w + delta.x * step, MIN_SIZE, EXTENT - placement.x),
       h: clamp(placement.h + delta.y * step, MIN_SIZE, EXTENT - placement.y),
     })

@@ -300,7 +300,9 @@ export default {
     const key = nav[side]
     if (!key) return false
 
-    const target = document.querySelector(`#cell-card-${CSS.escape(key)}`)
+    // A second editor pane prefixes its ids; stay on this card's board.
+    const prefix = this.el.id.slice(0, this.el.id.indexOf("cell-card-"))
+    const target = document.getElementById(`${prefix}cell-card-${key}`)
     if (!target || target === this.el || !target._cellFocus) return false
 
     this.collapse({ swipeOut: direction.out, history: false })

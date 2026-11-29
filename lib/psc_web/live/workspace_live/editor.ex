@@ -71,6 +71,7 @@ defmodule PscWeb.WorkspaceLive.Editor do
         |> assign(:split_tab, nil)
         |> assign(:focus_pane, "primary")
         |> assign(:tabs, Tabs.tabs())
+        |> Editor.Panes.attach()
         |> Editor.StructureEditing.attach()
         |> Editor.Freeform.attach()
         |> Editor.Fulcrums.attach()
@@ -213,7 +214,7 @@ defmodule PscWeb.WorkspaceLive.Editor do
           "value" => value
         }
 
-        process_operation(acc, operation)
+        acc |> process_operation(operation) |> echo_to_beside(operation)
       end)
 
     {:noreply, socket}
@@ -231,19 +232,28 @@ defmodule PscWeb.WorkspaceLive.Editor do
       "value" => value
     }
 
-    socket = process_operation(socket, operation)
+    socket = socket |> process_operation(operation) |> echo_to_beside(operation)
     {:noreply, socket}
   end
 
   @impl true
   def handle_event(
         "render_field",
-        %{"cell_key" => cell_key, "field" => field, "value" => value},
+        %{"cell_key" => cell_key, "field" => field, "value" => value} = params,
         socket
       ) do
     html = Markdown.render(value)
 
-    socket = push_event(socket, "field_rendered", %{cell_key: cell_key, field: field, html: html})
+    # `pane` comes back so only the board that asked takes the render: the
+    # other editor pane may show a cell with the same key.
+    socket =
+      push_event(socket, "field_rendered", %{
+        cell_key: cell_key,
+        field: field,
+        html: html,
+        pane: params["pane"]
+      })
+
     {:noreply, socket}
   end
 
@@ -265,6 +275,7 @@ defmodule PscWeb.WorkspaceLive.Editor do
   @impl true
   def handle_params(params, _url, socket) do
     previous = visible_tabs(socket.assigns[:active_tab], socket.assigns[:split_tab])
+    was_both? = Editor.Panes.both?(socket.assigns)
 
     tab = Tabs.find(params["tab"]) |> elem(0)
 
@@ -278,6 +289,7 @@ defmodule PscWeb.WorkspaceLive.Editor do
       socket
       |> assign(active_tab: active, split_tab: split, focus_pane: focus)
       |> assign(:focus_cell, params["cell"])
+      |> Editor.Panes.sync_layout(was_both?)
 
     # A tab loads when it comes into view, and again when the URL names it (a
     # note link, say). A tab that stays open in the other pane is left alone, so
@@ -293,7 +305,7 @@ defmodule PscWeb.WorkspaceLive.Editor do
   # `split` in the URL sets the layout. A URL with only `tab` (a link inside a
   # panel, such as a note) keeps split view and shows the tab in a pane.
   defp layout_from_params(%{"split" => split}, tab, assigns) do
-    if Tabs.tab?(split) and split != tab,
+    if Tabs.tab?(split) and (split != tab or Tabs.dual?(tab)),
       do: {tab, split, assigns[:focus_pane] || "primary"},
       else: {tab, nil, "primary"}
   end
@@ -391,7 +403,7 @@ defmodule PscWeb.WorkspaceLive.Editor do
       end)
 
       doc = Psc.Canvas.WorkspaceCRDT.apply_operation(operation, socket.assigns.doc)
-      shown_canvas = socket.assigns.canvas
+      shown = Editor.Panes.shown(socket.assigns)
 
       socket =
         socket
@@ -403,15 +415,17 @@ defmodule PscWeb.WorkspaceLive.Editor do
       cond do
         # A restore by another editor replaces every field at once, and
         # removing the canvas being shown falls back to the first one.
-        operation["type"] == "replace_cells" or shown_canvas != socket.assigns.canvas ->
+        operation["type"] == "replace_cells" or shown != Editor.Panes.shown(socket.assigns) ->
           {:noreply, push_cells_resync(socket)}
 
-        # A field on the canvas being shown: notify the client-side hooks. Another
+        # A field on a canvas being shown: notify the client-side hooks. Another
         # canvas's cells are not on screen, and their keys may collide with these.
         match?(%{"type" => "update_cell"}, operation) and
-            (Psc.Canvas.Canvases.operation_canvas(operation) || Psc.Canvas.Canvases.main_id()) ==
-              shown_canvas ->
-          {:noreply, push_cell_updated(socket, operation, user_id)}
+            (Psc.Canvas.Canvases.operation_canvas(operation) || Psc.Canvas.Canvases.main_id()) in shown ->
+          canvas =
+            Psc.Canvas.Canvases.operation_canvas(operation) || Psc.Canvas.Canvases.main_id()
+
+          {:noreply, push_cell_updated(socket, operation, user_id, canvas)}
 
         true ->
           {:noreply, socket}
@@ -419,14 +433,29 @@ defmodule PscWeb.WorkspaceLive.Editor do
     end
   end
 
-  defp push_cell_updated(socket, %{"cell_key" => cell_key, "field" => field}, user_id) do
-    cells = socket.assigns.cells
+  # With the editor in both panes showing the same canvas, the pane that did
+  # not type gets the value too. The typing field skips its own echo.
+  defp echo_to_beside(socket, operation) do
+    if Editor.Panes.both?(socket.assigns) and
+         socket.assigns.beside_canvas == socket.assigns.canvas,
+       do: push_cell_updated(socket, operation, socket.assigns.user_id, socket.assigns.canvas),
+       else: socket
+  end
+
+  defp push_cell_updated(socket, %{"cell_key" => cell_key, "field" => field}, user_id, canvas) do
+    cells =
+      Psc.Canvas.Canvases.view(
+        socket.assigns.doc,
+        canvas,
+        Editor.Operations.shared_keys()
+      )
 
     new_value =
       get_in(cells, ["cells", cell_key, field]) ||
         (cells[cell_key] && Map.get(cells[cell_key], field)) || ""
 
     push_event(socket, "cell_updated", %{
+      canvas: canvas,
       cell_key: cell_key,
       field: field,
       new_value: new_value,
@@ -601,10 +630,18 @@ defmodule PscWeb.WorkspaceLive.Editor do
           <%!-- Every view is rendered so the client can switch instantly; the
           inactive ones are hidden. The server confirms the choice a moment
           later and owns the URL. --%>
+          <%!-- One panel per editor pane: the left (or only) one with the plain
+          ids, and with the editor in both panes a second one beside it with
+          prefixed ids and its own canvas (`Editor.Panes`). `data-board-pane`
+          tells the server which pane an event came from. --%>
           <div
-            id="canvas-panel-editor"
-            data-pane={pane(assigns, "editor")}
-            data-fulcrums-active={to_string(Fulcrums.active_ids(@cells) != [])}
+            :for={board <- Editor.Panes.boards(assigns)}
+            id={if board.ids == "", do: "canvas-panel-editor", else: "canvas-panel-editor-beside"}
+            data-pane={if board.ids == "", do: pane(assigns, "editor"), else: "split"}
+            data-beside={board.ids != "" && "true"}
+            data-board-pane={board.pane}
+            data-board-canvas={board.canvas}
+            data-fulcrums-active={to_string(Fulcrums.active_ids(board.cells) != [])}
             role="tabpanel"
             aria-labelledby="canvas-tab-editor"
             class={
@@ -613,30 +650,26 @@ defmodule PscWeb.WorkspaceLive.Editor do
                 # A bento or image board grows with its content on a desktop
                 # (the page scrolls); the table keeps filling the viewport. A
                 # phone keeps the inner scroll for all three.
-                Structure.freeform?(@cells) && "lg:flex-none",
-                is_nil(pane(assigns, "editor")) && "hidden"
+                Structure.freeform?(board.cells) && "lg:flex-none",
+                board.ids == "" && is_nil(pane(assigns, "editor")) && "hidden"
               ]
             }
           >
-            <%!-- Inside the editor panel, so it follows the board into
-            either pane of split view. --%>
-            <PscWeb.Components.CanvasBar.canvas_bar
-              canvases={@canvases}
-              canvas={@canvas}
-              renaming={@renaming_canvas}
-              remove_note="You can still load an earlier version from History."
-            />
             <.canvas_board
-              cells={@cells}
+              cells={board.cells}
               c_name={@c_name}
-              edit_structure?={@edit_structure?}
-              structure_accent_picker={@structure_accent_picker}
-              colors_picker={@structure_colors_picker}
-              hint_editor={@hint_editor}
+              edit_structure?={board.edit_structure?}
+              structure_accent_picker={if(board.active?, do: @structure_accent_picker)}
+              colors_picker={if(board.active?, do: @structure_colors_picker)}
+              hint_editor={if(board.active?, do: @hint_editor)}
               presence={@presence}
               can_share?={@workspace.author_id == @user_id}
-              focus_cell={@focus_cell}
+              focus_cell={if(board.ids == "", do: @focus_cell)}
               user_id={@user_id}
+              ids={board.ids}
+              board_pane={board.pane}
+              canvases={@canvases}
+              canvas={board.canvas}
             />
           </div>
 
@@ -768,6 +801,10 @@ defmodule PscWeb.WorkspaceLive.Editor do
             <InfoPanel.panel
               workspace={@workspace}
               cells={@cells}
+              doc={@doc}
+              canvases={@canvases}
+              canvas={@canvas}
+              renaming_canvas={@renaming_canvas}
               c_name={@c_name}
               c_desc={@c_desc}
               can_share?={@workspace.author_id == @user_id}

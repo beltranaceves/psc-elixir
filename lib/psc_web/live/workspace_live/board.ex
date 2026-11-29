@@ -22,6 +22,10 @@ defmodule PscWeb.WorkspaceLive.Board do
   attr :focus_cell, :string, default: nil
   attr :user_id, :integer, required: true
   attr :read_only?, :boolean, default: false
+  attr :canvases, :list, default: [], doc: "the workspace's canvases, for the tabs in the toolbar"
+  attr :canvas, :string, default: nil, doc: "the canvas this board shows"
+  attr :ids, :string, default: "", doc: "prefix for every DOM id (a second editor pane)"
+  attr :board_pane, :string, default: nil, doc: "the editor pane this board is in"
 
   def canvas_board(assigns) do
     # Every version carries its fulcrums, so a preview highlights what was
